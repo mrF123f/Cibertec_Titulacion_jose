@@ -91,6 +91,10 @@ export default function App() {
   const alertSoundIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const alertedTicketIdsRef = useRef<Set<string>>(new Set());
   const isTechOrAdminRef = useRef<boolean>(isTechOrAdmin);
+  const tokenRef = useRef<string | null>(token);
+  useEffect(() => {
+    tokenRef.current = token;
+  }, [token]);
 
   useEffect(() => {
     isTechOrAdminRef.current = isTechOrAdmin;
@@ -268,8 +272,16 @@ export default function App() {
           ) {
             hasUpdates = true;
             // Preserve local acknowledgment and assignment note if server copy hasn't recorded it yet
+            // Un ticket resuelto/cerrado localmente no debe reabrirse por el sondeo
+            const locallyClosed =
+              (t.status === 'resolved' || t.status === 'closed') &&
+              match.status !== 'resolved' &&
+              match.status !== 'closed';
+            const commentIds = new Set(match.comments.map((c) => c.id));
             const mergedMatch: Ticket = {
               ...match,
+              status: locallyClosed ? t.status : match.status,
+              comments: [...match.comments, ...t.comments.filter((c) => !commentIds.has(c.id))],
               acknowledgedBy: match.acknowledgedBy || t.acknowledgedBy,
               acknowledgedAt: match.acknowledgedAt || t.acknowledgedAt,
               asignadoA: match.asignadoA || t.asignadoA,
@@ -334,7 +346,10 @@ export default function App() {
     const fetchRecentWebhookTickets = async () => {
       // 1. Fetch from local / current origin backend (/api/tickets/recent)
       try {
-        const res = await fetch('/api/tickets/recent');
+        if (!tokenRef.current) return;
+        const res = await fetch('/api/tickets/recent', {
+          headers: { Authorization: `Bearer ${tokenRef.current}` },
+        });
         if (res.ok) {
           const data = await res.json();
           const list = Array.isArray(data.tickets)
@@ -349,30 +364,11 @@ export default function App() {
         }
       } catch {}
 
-      // 2. Also fetch from Vercel endpoint if running locally/Cloud Run
-      if (
-        typeof window !== 'undefined' &&
-        !window.location.hostname.includes('vercel.app')
-      ) {
-        try {
-          const vercelRes = await fetch('https://cibertec-titulacion.vercel.app/api/webhooks/zabbix');
-          if (vercelRes.ok) {
-            const vData = await vercelRes.json();
-            const vList = Array.isArray(vData.tickets)
-              ? vData.tickets
-              : Array.isArray(vData.recentTickets)
-              ? vData.recentTickets
-              : [];
-            if (vList.length > 0) {
-              handleIncomingTicketsList(vList as Ticket[]);
-            }
-          }
-        } catch {}
-      }
     };
 
     fetchRecentWebhookTickets();
-    const interval = setInterval(fetchRecentWebhookTickets, 1000);
+    // Ciclo de sondeo de 2,5 s, igual al declarado en el informe (3.3)
+    const interval = setInterval(fetchRecentWebhookTickets, 2500);
     return () => clearInterval(interval);
   }, []);
 

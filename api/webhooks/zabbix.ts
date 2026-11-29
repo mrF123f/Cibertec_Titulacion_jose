@@ -28,6 +28,30 @@ function saveCachedTickets(tickets: any[]) {
   }
 }
 
+// Código correlativo TK-AAAA-NNNN (evita colisiones del aleatorio de 4 dígitos)
+function nextTicketCode(current: any[]): string {
+  const year = new Date().getFullYear();
+  const prefix = `TK-${year}-`;
+  const max = current.reduce((acc, t) => {
+    const code = String(t?.code || '');
+    if (!code.startsWith(prefix)) return acc;
+    const n = Number(code.slice(prefix.length));
+    return Number.isFinite(n) && n > acc ? n : acc;
+  }, 8100); // 8001-80xx quedan para los tickets demo de mockData
+  return `${prefix}${max + 1}`;
+}
+
+// Secreto compartido con el Media Type de Zabbix (header X-EduDesk-Token)
+function isWebhookAuthorized(req: VercelRequest): boolean {
+  const expected = process.env.ZABBIX_WEBHOOK_SECRET?.trim();
+  if (!expected) {
+    console.warn('[Zabbix Webhook] ZABBIX_WEBHOOK_SECRET no configurado: webhook abierto.');
+    return true;
+  }
+  const got = String(req.headers['x-edudesk-token'] || '').trim();
+  return got.length === expected.length && got === expected;
+}
+
 function formatPeruDateTime(includeDate = true): string {
   const formatter = new Intl.DateTimeFormat('es-PE', {
     timeZone: 'America/Lima',
@@ -53,7 +77,7 @@ function setPublicWebhookCors(res: VercelResponse) {
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,POST');
   res.setHeader(
     'Access-Control-Allow-Headers',
-    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version'
+    'Authorization, X-EduDesk-Token, X-Requested-With, Accept, Content-Length, Content-Type'
   );
 }
 
@@ -228,8 +252,22 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   if (req.method === 'GET') {
+    const isPowerBi = req.url?.includes('powerbi') || req.query?.format === 'powerbi';
+    const exportKey = process.env.POWERBI_EXPORT_KEY?.trim();
+    const viewer = verifyBearerToken(req.headers.authorization as string | undefined);
+    const powerBiKeyOk = isPowerBi && !!exportKey && String(req.query?.key || '') === exportKey;
+    if (!viewer && !powerBiKeyOk) {
+      // Estado público mínimo, sin datos de tickets
+      return res.status(200).json({
+        success: true,
+        status: 'online',
+        service: 'EduDesk Zabbix Webhook API (Vercel Serverless)',
+        method: 'POST',
+        endpoint: '/api/webhooks/zabbix',
+      });
+    }
     const current = getCachedTickets();
-    if (req.url?.includes('powerbi') || req.query?.format === 'powerbi') {
+    if (isPowerBi) {
       const rows = current.map((t) => ({
         Codigo_Ticket: t.code,
         Fecha_Hora_GMT5: t.createdAt,
@@ -265,6 +303,9 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   if (req.method === 'POST') {
+    if (!isWebhookAuthorized(req)) {
+      return res.status(401).json({ status: 'error', message: 'Token de webhook inválido.' });
+    }
     try {
       let payload = req.body;
       if (typeof payload === 'string') {
@@ -295,7 +336,7 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
           payload?.ipDispositivo ||
           payload?.IP ||
           payload?.ip_address ||
-          '192.168.30.15'
+          'N/D'
       ).trim();
 
       const tipoDispositivo = String(
@@ -550,7 +591,7 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
       let matchedRuleId: 'cpu_overload' | 'ram_saturation' | 'network_disconnect' | 'agent_service_down' | null = null;
 
       if (
-        normEvent.includes('ram') ||
+        /\bram\b/.test(normEvent) ||
         normEvent.includes('memoria') ||
         normEvent.includes('memory') ||
         normEvent.includes('vm.memory') ||
@@ -657,10 +698,9 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
       const mensajeBase = rawMensajeFalla || defaultMensajeFalla;
       const computedDesc = `${mensajeBase} | Host: ${hostName} | IP: ${hostIp} | Valor: ${itemValue}`;
 
-      const year = new Date().getFullYear();
       const ticket = {
         id: `t-zbx-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-        code: `TK-${year}-${Math.floor(1000 + Math.random() * 9000)}`,
+        code: nextTicketCode(current),
         title: computedTitle,
         titulo: computedTitle,
         description: computedDesc,
@@ -731,18 +771,21 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
           ipDispositivo: hostIp,
           puertoAfectado: hostName.toLowerCase().includes('switch')
             ? 'GigabitEthernet0/2 (Trunk)'
-            : 'eth0 / ens33 (10050)',
+            : 'Ethernet0 (Zabbix Agent 2 activo -> 10051)',
           latenciaMs: casoNumero === 1 ? 0 : 14,
           perdidaPaquetesPct:
             normEvent.includes('unreachable') || casoNumero === 1 ? 100 : 0,
           anchoBandaUtilizadoMbps: casoNumero === 1 ? 0 : 12.5,
           ultimoSondeoSnmp: 'Hace 1 seg',
-          probableCausa:
-            casoNumero === 1
-              ? 'CORTE_FIBRA_OPTICA_TRONCAL'
-              : hostName.toLowerCase().includes('switch')
-              ? 'CORTE_ENLACE_TRUNK_SWITCH'
-              : 'FALLA_LOCAL_AISLADA',
+          probableCausa: hostName.toLowerCase().includes('switch')
+            ? 'CORTE_ENLACE_TRUNK_SWITCH'
+            : casoNumero === 1
+            ? 'DESCONEXION_CABLE_UTP'
+            : casoNumero === 3
+            ? 'SERVICIO_AGENTE_DETENIDO'
+            : casoNumero === 2 || casoNumero === 4
+            ? 'SATURACION_RECURSOS'
+            : 'DESCONEXION_INDETERMINADA',
         },
         comments: [
           {
@@ -766,10 +809,10 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
         ticket: ticket,
       });
     } catch (err: any) {
+      console.error('[Zabbix Webhook] Error:', err);
       return res.status(500).json({
         status: 'error',
         message: 'Error al procesar el webhook',
-        error: err?.message || String(err),
       });
     }
   }

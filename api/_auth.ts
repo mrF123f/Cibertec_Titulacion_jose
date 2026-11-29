@@ -50,13 +50,13 @@ function resolveSessionSecret(): string {
     process.env.AUTH_TECNICO_PASSWORD,
     process.env.AUTH_DOCENTE_PASSWORD,
     process.env.AUTH_ALUMNO_PASSWORD,
-    process.env.GEMINI_API_KEY,
-    process.env.VERCEL_DEPLOYMENT_ID,
-    process.env.VERCEL_PROJECT_ID,
-    process.env.VERCEL_ORG_ID,
   ]
     .filter((v) => v && !isPlaceholder(v))
     .join('|');
+
+  if (process.env.VERCEL && !envMaterial) {
+    console.error('[Auth] Configure AUTH_SESSION_SECRET en Vercel: sin él los tokens no se comparten entre funciones.');
+  }
 
   if (envMaterial) {
     cachedSessionSecret = crypto
@@ -753,16 +753,17 @@ export function registerSelfServiceUser(input: {
 }): { success: boolean; status?: number; error?: string; user?: PublicUser; token?: string } {
   const username = String(input.username || '').trim();
   const password = String(input.password || '').trim();
-  const rol = String(input.rol || 'TECNICO').toUpperCase() as UserRole;
+  const rol = String(input.rol || 'DOCENTE').toUpperCase() as UserRole;
 
   if (username.length < 3) {
     return { success: false, status: 400, error: 'El usuario debe tener al menos 3 caracteres.' };
   }
-  if (password.length < 4) {
-    return { success: false, status: 400, error: 'La contraseña debe tener al menos 4 caracteres.' };
+  if (password.length < 8) {
+    return { success: false, status: 400, error: 'La contraseña debe tener al menos 8 caracteres.' };
   }
-  if (!['ADMIN', 'TECNICO', 'DOCENTE', 'ALUMNO'].includes(rol)) {
-    return { success: false, status: 400, error: 'Perfil inválido.' };
+  // El autorregistro solo crea usuarios generales; TECNICO y ADMIN los crea el administrador
+  if (!['DOCENTE', 'ALUMNO'].includes(rol)) {
+    return { success: false, status: 403, error: 'El autorregistro solo permite perfiles DOCENTE o ALUMNO.' };
   }
 
   const { accounts } = getAllActiveAccounts();

@@ -500,9 +500,9 @@ export const ShareDeployModal: React.FC<ShareDeployModalProps> = ({
             </div>
             <p className="text-[11px] leading-relaxed">
               • <strong>Cisco Packet Tracer (TOPOLOGIA.pkt):</strong> 4 VLANs (10, 20, 30, 40) diseñadas por Renzo Fonseca.<br />
-              • <strong>Zabbix Server 7.0:</strong> Desplegado en Ubuntu 22.04 LTS (192.168.40.10) por Josealejandro Hinojosa.<br />
-              • <strong>VMware Sandbox ESXi 7.0:</strong> Host virtualizado para pruebas de clones por Leonardo Granados.<br />
-              • <strong>Backend & BD MySQL:</strong> Arquitectura relacional y API de tickets por Maria Gonzales.
+              • <strong>Zabbix Server 7.0:</strong> Desplegado en Ubuntu Server LTS (192.168.40.10) por Josealejandro Johan Hinojosa Quispe.<br />
+              • <strong>VMware Workstation:</strong> VMs servidor-zabbix y PC-ALUMNO-01 por Leonardo Granados.<br />
+              • <strong>Backend Node.js (Vercel Serverless):</strong> API de webhooks y lógica de tickets por María Gonzales.
             </p>
           </div>
         </div>

@@ -203,12 +203,12 @@ export const INITIAL_TICKETS: Ticket[] = [
       heartbeatConsecutiveFails: 4,
       correlationConfidence: 99,
       ipDispositivo: '192.168.30.101',
-      puertoAfectado: 'eth0 / ens33 (10050)',
+      puertoAfectado: 'Ethernet0 (Zabbix Agent 2 activo -> 10051)',
       latenciaMs: 0,
       perdidaPaquetesPct: 100,
       anchoBandaUtilizadoMbps: 0,
       ultimoSondeoSnmp: 'Hace 1 seg',
-      probableCausa: 'CORTE_FIBRA_OPTICA_TRONCAL',
+      probableCausa: 'DESCONEXION_CABLE_UTP',
     },
     comments: [
       {

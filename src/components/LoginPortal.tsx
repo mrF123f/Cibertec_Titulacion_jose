@@ -22,7 +22,7 @@ import {
 export const LoginPortal: React.FC = () => {
   const { login, registerUser, claimInitialAdmin, needsSetup, isAuthLoading } = useAuth();
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
-  const [selectedRole, setSelectedRole] = useState<UserRole>('TECNICO');
+  const [selectedRole, setSelectedRole] = useState<UserRole>('DOCENTE');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -226,7 +226,6 @@ export const LoginPortal: React.FC = () => {
                           onChange={(e) => setSelectedRole(e.target.value as UserRole)}
                           className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl pl-9 pr-3 py-2.5 text-xs text-white focus:outline-hidden transition-colors cursor-pointer"
                         >
-                          <option value="TECNICO">Técnico de Soporte TI (TECNICO)</option>
                           <option value="DOCENTE">Docente de Aula / AIP (DOCENTE)</option>
                           <option value="ALUMNO">Estudiante de Laboratorio (ALUMNO)</option>
                           {needsSetup && (
