@@ -144,7 +144,7 @@ export const HostMonitorView: React.FC<HostMonitorViewProps> = ({ token, onSelec
             Estado de Red y Equipos Monitoreados
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Consolidado por host según los eventos recibidos desde Zabbix. El estado se calcula a partir del ticket abierto de mayor gravedad.
+            Consolidado por host según los eventos recibidos en vivo. El estado se calcula a partir del ticket abierto de mayor gravedad.
           </p>
         </div>
 
@@ -250,7 +250,7 @@ export const HostMonitorView: React.FC<HostMonitorViewProps> = ({ token, onSelec
             No hay equipos reportados por el webhook aún
           </h3>
           <p className="text-xs text-slate-500 max-w-md mx-auto">
-            Cuando Zabbix envíe eventos reales al webhook de EduDesk, cada equipo aparecerá aquí automáticamente con su estado, última lectura y métricas enviadas.
+            Cuando ingresen eventos de monitoreo a NetAula, cada equipo aparecerá aquí automáticamente con su estado, última lectura y métricas enviadas.
           </p>
         </div>
       ) : (
@@ -367,19 +367,19 @@ export const HostMonitorView: React.FC<HostMonitorViewProps> = ({ token, onSelec
             <div className="p-6 space-y-5 max-h-[70vh] overflow-y-auto">
               <div className="grid grid-cols-3 gap-3 text-xs">
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-slate-500 block">CPU (Zabbix)</span>
+                  <span className="text-slate-500 block">CPU</span>
                   <span className="font-mono font-bold text-slate-900 mt-1 block">
                     {selectedHost.cpu ?? 'No reportado'}
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-slate-500 block">RAM (Zabbix)</span>
+                  <span className="text-slate-500 block">RAM</span>
                   <span className="font-mono font-bold text-slate-900 mt-1 block">
                     {selectedHost.ram ?? 'No reportado'}
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-slate-500 block">Disco (Zabbix)</span>
+                  <span className="text-slate-500 block">Disco</span>
                   <span className="font-mono font-bold text-slate-900 mt-1 block">
                     {selectedHost.disco ?? 'No reportado'}
                   </span>

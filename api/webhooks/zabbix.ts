@@ -253,7 +253,7 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({
       success: true,
       status: 'online',
-      service: 'EduDesk Zabbix Webhook API (Vercel Serverless)',
+      service: 'NetAula Telemetry Webhook API (Vercel Serverless)',
       method: 'POST',
       endpoint: '/api/webhooks/zabbix',
       acceptedFormats: ['application/json', 'application/x-www-form-urlencoded', 'text/plain'],
@@ -462,9 +462,9 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
             ...(existing.comments || []),
             {
               id: `c-zbx-res-${Date.now()}`,
-              author: 'Zabbix Webhook Controller (Vercel Serverless)',
+              author: 'Controlador de Telemetría (Vercel Serverless)',
               role: 'Recuperación Automática',
-              text: `Evento marcado como RESOLVED desde Zabbix. Host: ${hostName} [${hostIp}]. Valor actual: ${itemValue}. Hora VMware: ${timeSync.timeOnly}.`,
+              text: `Evento marcado como RESOLVED desde el monitor de red. Host: ${hostName} [${hostIp}]. Valor actual: ${itemValue}. Hora VMware: ${timeSync.timeOnly}.`,
               timestamp: timeSync.timeOnly,
             },
           ];
@@ -472,7 +472,7 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
           return res.status(200).json({
             status: 'success',
             resolved: true,
-            message: `Ticket ${existing.code} actualizado a Resuelto en EduDesk`,
+            message: `Ticket ${existing.code} actualizado a Resuelto en NetAula`,
             ticketId: existing.id,
             ticketCode: existing.code,
             ticket: existing,
@@ -649,7 +649,7 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
             message: `Evento recibido pero omitido porque la regla "${activeRule.nombre}" está deshabilitada por el administrador.`,
           });
         }
-        if (activeRule && rulesConfig.updatedBy !== 'Sistema EduDesk') {
+        if (activeRule && rulesConfig.updatedBy !== 'Sistema NetAula') {
           computedPriority = activeRule.prioridad;
         }
       }
@@ -714,7 +714,7 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
         reporterUserId: 'usr-zabbix-webhook',
         reporterName: `Sensor de Monitoreo (${hostName})`,
         reporterRole: 'Telemetría Proactiva de Red',
-        reporterEmail: 'telemetria@edudesk.edu.pe',
+        reporterEmail: 'telemetria@netaula.edu.pe',
         classroomLab: ubicacion
           ? `${ubicacion} · ${hostName} (${hostIp})`
           : `Estación Virtual (${tipoDispositivo}): ${hostName} · IP ${hostIp}`,
@@ -747,9 +747,9 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
         comments: [
           {
             id: `c-zbx-${Date.now()}`,
-            author: 'Zabbix Webhook Controller (Vercel Serverless)',
+            author: 'Controlador de Telemetría (Vercel Serverless)',
             role: 'Automatización de Incidencias',
-            text: `Evento procesado desde Zabbix Server 7.0 LTS en VMware. Host: ${hostName} [${hostIp}]. Evento: ${effectiveRawEvent}. Métrica: ${itemValue}. Severidad: ${severity}. Hora VMware: ${timeSync.timeOnly}.`,
+            text: `Evento procesado desde servidor de monitoreo en VMware. Host: ${hostName} [${hostIp}]. Evento: ${effectiveRawEvent}. Métrica: ${itemValue}. Severidad: ${severity}. Hora VMware: ${timeSync.timeOnly}.`,
             timestamp: timeSync.timeOnly,
           },
         ],
@@ -760,7 +760,7 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
 
       return res.status(200).json({
         status: 'success',
-        message: 'Ticket de incidencia creado exitosamente en EduDesk',
+        message: 'Ticket de incidencia creado exitosamente en NetAula',
         ticketId: ticket.id,
         ticketCode: ticket.code,
         ticket: ticket,

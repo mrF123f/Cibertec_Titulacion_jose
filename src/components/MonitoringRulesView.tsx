@@ -37,12 +37,10 @@ interface MonitoringRulesConfig {
 
 interface MonitoringRulesViewProps {
   token: string | null;
-  onOpenZabbixGuide?: () => void;
 }
 
 export const MonitoringRulesView: React.FC<MonitoringRulesViewProps> = ({
   token,
-  onOpenZabbixGuide,
 }) => {
   const [config, setConfig] = useState<MonitoringRulesConfig | null>(null);
   const [loading, setLoading] = useState(true);
@@ -144,7 +142,7 @@ export const MonitoringRulesView: React.FC<MonitoringRulesViewProps> = ({
             </span>
             <span className="text-xs text-slate-300">·</span>
             <span className="text-xs font-medium text-slate-500">
-              Motor Webhook Zabbix & Umbrales
+              Motor de Eventos & Umbrales
             </span>
           </div>
           <h1 className="text-lg font-bold text-slate-900 mt-1 flex items-center gap-2">
@@ -152,20 +150,11 @@ export const MonitoringRulesView: React.FC<MonitoringRulesViewProps> = ({
             <span>Configurar Reglas de Monitoreo</span>
           </h1>
           <p className="text-xs text-slate-500 mt-0.5 max-w-2xl">
-            Defina qué eventos de Zabbix generan tickets automáticos, ajuste los umbrales de CPU/RAM/tiempo de espera y establezca las prioridades por defecto.
+            Defina qué eventos de monitoreo generan tickets automáticos, ajuste los umbrales de CPU/RAM/tiempo de espera y establezca las prioridades por defecto.
           </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          {onOpenZabbixGuide && (
-            <button
-              type="button"
-              onClick={onOpenZabbixGuide}
-              className="px-3 py-2 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold transition-colors cursor-pointer"
-            >
-              Ver URL y Guía Webhook Zabbix
-            </button>
-          )}
           <button
             type="button"
             onClick={loadRules}
@@ -319,7 +308,7 @@ export const MonitoringRulesView: React.FC<MonitoringRulesViewProps> = ({
                 <div>
                   <span className="font-bold text-slate-900 block">Auto-resolver con evento OK</span>
                   <span className="text-[11px] text-slate-500">
-                    Cierra el ticket automáticamente cuando Zabbix envía estado RESOLVED.
+                    Cierra el ticket automáticamente cuando el sistema de monitoreo envía estado RESOLVED.
                   </span>
                 </div>
               </label>

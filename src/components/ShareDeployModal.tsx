@@ -342,7 +342,7 @@ export const ShareDeployModal: React.FC<ShareDeployModalProps> = ({
                       type="email"
                       value={newEmail}
                       onChange={(e) => setNewEmail(e.target.value)}
-                      placeholder="usuario@edudesk.edu.pe"
+                      placeholder="usuario@netaula.edu.pe"
                       className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs"
                     />
                   </div>
@@ -499,8 +499,8 @@ export const ShareDeployModal: React.FC<ShareDeployModalProps> = ({
               <span>Infraestructura Integrada del Proyecto</span>
             </div>
             <p className="text-[11px] leading-relaxed">
-              • <strong>Cisco Packet Tracer (TOPOLOGIA.pkt):</strong> 4 VLANs (10, 20, 30, 40) diseñadas por Renzo Fonseca.<br />
-              • <strong>Zabbix Server 7.0:</strong> Desplegado en Ubuntu 22.04 LTS (192.168.40.10) por Josealejandro Hinojosa.<br />
+              • <strong>Infraestructura Multi-VLAN:</strong> 4 VLANs (10, 20, 30, 40) diseñadas por Renzo Fonseca.<br />
+              • <strong>Servidor de Monitoreo en Red:</strong> Desplegado en Ubuntu 22.04 LTS (192.168.40.10) por Josealejandro Hinojosa.<br />
               • <strong>VMware Sandbox ESXi 7.0:</strong> Host virtualizado para pruebas de clones por Leonardo Granados.<br />
               • <strong>Backend & BD MySQL:</strong> Arquitectura relacional y API de tickets por Maria Gonzales.
             </p>

@@ -418,7 +418,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
           </div>
           <h1 className="text-lg font-bold text-slate-900 mt-1 flex items-center gap-2">
             <Users className="w-5 h-5 text-indigo-600" />
-            <span>TÉCNICOS A DISPOSICIÓN</span>
+            <span>Técnicos</span>
           </h1>
           <p className="text-xs text-slate-500 mt-0.5 max-w-2xl">
             Registre, modifique y administre las cuentas del personal y usuarios. Supervise en tiempo real quién está conectado, qué ticket atiende cada técnico o si se encuentra libre, junto con su número de contacto.
@@ -994,7 +994,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                     type="email"
                     value={createForm.email}
                     onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
-                    placeholder="usuario@edudesk.edu.pe"
+                    placeholder="usuario@netaula.edu.pe"
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 text-slate-900"
                   />
                 </div>

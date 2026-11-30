@@ -247,7 +247,7 @@ export const LoginPortal: React.FC = () => {
                         type="text"
                         value={identifier}
                         onChange={(e) => setIdentifier(e.target.value)}
-                        placeholder="usuario@edudesk.edu.pe"
+                        placeholder="usuario@netaula.edu.pe"
                         className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-hidden transition-colors"
                         required
                       />
@@ -301,7 +301,7 @@ export const LoginPortal: React.FC = () => {
                         <span>
                           {authMode === 'register'
                             ? 'Crear Cuenta e Ingresar'
-                            : 'Iniciar Sesión en EduDesk'}
+                            : 'Iniciar Sesión en NetAula'}
                         </span>
                         <ArrowRight className="w-4 h-4" />
                       </>

@@ -239,7 +239,7 @@ Resultado: Confirmación verbal de apagón general de la red eléctrica pública
                 Protocolo ante Desconexión Silenciosa o Apagón General:
               </strong>
               <p className="text-[11px] text-amber-800 leading-relaxed">
-                Si la institución educativa no responde a Zabbix por falta de energía o red, el Administrador del NOC utiliza este directorio para verificar telefónicamente el estado físico de la sede y validar si el siniestro afecta a la manzana o únicamente al aula de innovación.
+                Si la institución educativa no responde a los sondeos de monitoreo por falta de energía o red, el Administrador del NOC utiliza este directorio para verificar telefónicamente el estado físico de la sede y validar si el siniestro afecta a la manzana o únicamente al aula de innovación.
               </p>
             </div>
           </div>
@@ -395,7 +395,7 @@ Resultado: Confirmación verbal de apagón general de la red eléctrica pública
                         👤 Administrador de Red NOC (Tú):
                       </div>
                       <p>
-                        "— Buenas tardes Director. Le llamamos desde el NOC central MINEDU/DRELM. Nuestro sistema de telemetría Zabbix acaba de detectar una desconexión total de energía en su colegio y los centros aledaños. ¿Nos confirma si tienen luz en el colegio?"
+                        "— Buenas tardes Director. Le llamamos desde el NOC central MINEDU/DRELM. Nuestro sistema de telemetría de red acaba de detectar una desconexión total de energía en su colegio y los centros aledaños. ¿Nos confirma si tienen luz en el colegio?"
                       </p>
                     </div>
                   )}

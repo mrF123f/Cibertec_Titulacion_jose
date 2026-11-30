@@ -729,7 +729,7 @@ export const TicketDetailModal: React.FC<TicketDetailModalProps> = ({
               </div>
             </div>
 
-            {/* Telemetría Zabbix de Siniestro Zonal / Apagón si aplica */}
+            {/* Telemetría NOC de Siniestro Zonal / Apagón si aplica */}
             {ticket.telemetriaZabbix && (
               <div className="p-4 rounded-xl border border-red-300 dark:border-red-900/60 bg-red-50/60 dark:bg-red-950/30 space-y-3">
                 <div className="flex items-center justify-between">
@@ -739,7 +739,7 @@ export const TicketDetailModal: React.FC<TicketDetailModalProps> = ({
                     </span>
                     <div>
                       <h4 className="text-xs font-bold text-red-950 dark:text-red-200">
-                        Telemetría Zabbix NOC: Detección Automática de Siniestro
+                        Telemetría NOC: Detección Automática de Siniestro
                       </h4>
                       <p className="text-[11px] text-red-700 dark:text-red-300">
                         Diagnóstico: {ticket.telemetriaZabbix.probableCausa === 'CORTE_ELECTRICO_MASIVO'
@@ -997,7 +997,7 @@ export const TicketDetailModal: React.FC<TicketDetailModalProps> = ({
                   required
                   value={assignmentNoteInput}
                   onChange={(e) => setAssignmentNoteInput(e.target.value)}
-                  placeholder="Ej: Se detectó caída de conectividad en el laboratorio VLAN 30. Revisar el cable UTP del puesto PC-ALUMNO-01 y validar respuesta del agente Zabbix."
+                  placeholder="Ej: Se detectó caída de conectividad en el laboratorio VLAN 30. Revisar el cable UTP del puesto PC-ALUMNO-01 y validar conectividad del equipo."
                   className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs leading-relaxed focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
                 />
               </div>

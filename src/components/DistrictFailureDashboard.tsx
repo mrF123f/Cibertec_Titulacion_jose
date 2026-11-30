@@ -360,7 +360,7 @@ export const DistrictFailureDashboard: React.FC<DistrictFailureDashboardProps> =
       ),
     ];
     const stamp = new Date().toISOString().slice(0, 10);
-    triggerDownload('\uFEFF' + csvRows.join('\r\n'), `EduDesk_Fallas_Distrito_PowerBI_${stamp}.csv`, 'text/csv;charset=utf-8;');
+    triggerDownload('\uFEFF' + csvRows.join('\r\n'), `NetAula_Fallas_Distrito_PowerBI_${stamp}.csv`, 'text/csv;charset=utf-8;');
     notifyExport(`CSV exportado (${records.length} registros) listo para Power BI`);
   };
 
@@ -401,7 +401,7 @@ export const DistrictFailureDashboard: React.FC<DistrictFailureDashboardProps> =
     const stamp = new Date().toISOString().slice(0, 10);
     triggerDownload(
       '\uFEFF' + [headers.join(','), ...rows].join('\r\n'),
-      `EduDesk_Matriz_Distritos_PowerBI_${stamp}.csv`,
+      `NetAula_Matriz_Distritos_PowerBI_${stamp}.csv`,
       'text/csv;charset=utf-8;'
     );
     notifyExport('Matriz resumen de los 7 distritos exportada (CSV)');
@@ -412,7 +412,7 @@ export const DistrictFailureDashboard: React.FC<DistrictFailureDashboardProps> =
     const stamp = new Date().toISOString().slice(0, 10);
     triggerDownload(
       JSON.stringify(records, null, 2),
-      `EduDesk_Fallas_Distrito_PowerBI_${stamp}.json`,
+      `NetAula_Fallas_Distrito_PowerBI_${stamp}.json`,
       'application/json;charset=utf-8;'
     );
     notifyExport(`JSON plano exportado (${records.length} registros) para Power BI`);
@@ -437,7 +437,7 @@ export const DistrictFailureDashboard: React.FC<DistrictFailureDashboardProps> =
     };
     triggerDownload(
       JSON.stringify(pbidsPayload, null, 2),
-      'EduDesk_Fallas_Distrito.pbids',
+      'NetAula_Fallas_Distrito.pbids',
       'application/json;charset=utf-8;'
     );
     notifyExport('Archivo .PBIDS generado para abrir directamente en Power BI Desktop');
@@ -702,7 +702,7 @@ export const DistrictFailureDashboard: React.FC<DistrictFailureDashboardProps> =
           <div className="flex items-center gap-1.5 text-xs text-emerald-600 font-semibold pt-1">
             <span>Zona America/Lima</span>
             <span className="text-slate-400">·</span>
-            <span>Zabbix Server VM</span>
+            <span>Servidor de Monitoreo VM</span>
           </div>
         </div>
 
@@ -871,7 +871,7 @@ export const DistrictFailureDashboard: React.FC<DistrictFailureDashboardProps> =
           </div>
         </div>
 
-        {/* Right Column: Operational Recommendations & Zabbix Telemetry Notes */}
+        {/* Right Column: Operational Recommendations & Telemetry Notes */}
         <div className="space-y-6">
           <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-4">
             <div className="flex items-center gap-2 text-slate-900 font-bold">
@@ -915,7 +915,7 @@ export const DistrictFailureDashboard: React.FC<DistrictFailureDashboardProps> =
                   4. San Borja & Surquillo (Servidores Escolar):
                 </span>
                 <p className="text-purple-800">
-                  Monitorear particiones de bases de datos MySQL/MariaDB del servidor Zabbix local para
+                  Monitorear particiones de bases de datos MySQL/MariaDB del servidor de monitoreo local para
                   evitar paradas imprevistas del daemon de telemetría.
                 </p>
               </div>
@@ -931,8 +931,8 @@ export const DistrictFailureDashboard: React.FC<DistrictFailureDashboardProps> =
               </span>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed">
-              Los tickets automáticos generados mediante el webhook capturan el timestamp exacto emitido
-              por la máquina virtual (servidor Zabbix en Ubuntu) y lo traducen a la zona horaria oficial del
+              Los tickets automáticos generados mediante el sistema de monitoreo capturan el timestamp exacto emitido
+              por la máquina virtual (servidor de monitoreo en Ubuntu) y lo traducen a la zona horaria oficial del
               Perú (<strong>America/Lima, UTC-5</strong>), garantizando que el reloj del técnico coincida
               exactamente con el de la simulación.
             </p>

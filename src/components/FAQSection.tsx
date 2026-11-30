@@ -20,70 +20,63 @@ import {
 
 interface FAQItem {
   id: string;
-  category: 'zabbix' | 'sla' | 'vmware' | 'operacion' | 'database';
+  category: 'monitoreo' | 'sla' | 'vmware' | 'operacion' | 'database';
   categoryLabel: string;
   question: string;
   answer: string;
   details?: string[];
-  codeSnippet?: string;
 }
 
 const FAQ_ITEMS: FAQItem[] = [
   {
     id: 'faq-1',
-    category: 'zabbix',
-    categoryLabel: 'Monitoreo Zabbix',
-    question: '¿Cómo se generan automáticamente los tickets de incidentes en EduDesk?',
+    category: 'monitoreo',
+    categoryLabel: 'Monitoreo Proactivo',
+    question: '¿Cómo se generan automáticamente los tickets de incidentes en NetAula?',
     answer:
-      'El sistema implementa una integración orientada a eventos (Event-Driven) entre Zabbix Server 7.0 LTS y la API REST de EduDesk. Cuando un agente Zabbix instalado en una computadora de laboratorio (por ejemplo, PC-ALUMNO-01 en la IP 192.168.30.101) detecta que una métrica supera el umbral crítico (como CPU > 95% o pérdida de conectividad), Zabbix ejecuta un tipo de medio Webhook.',
+      'NetAula implementa una arquitectura orientada a eventos conectada al sistema de supervisión de red institucional. Cuando una computadora de laboratorio o equipo de red supera un umbral crítico configurado (por ejemplo, sobrecarga de CPU, saturación de RAM o pérdida de conectividad), el ticket se registra de forma automática.',
     details: [
-      'El agente recopila la telemetría cada 1 a 30 segundos.',
-      'Si se produce la condición de disparo (Trigger), Zabbix arma un objeto JSON con los metadatos del host.',
-      'El script envía una petición HTTP POST al endpoint /api/webhooks/zabbix.',
-      'EduDesk procesa el JSON, clasifica la criticidad y genera el ticket de soporte automáticamente sin requerir acción humana.',
+      'La telemetría supervisa en tiempo real el estado y recursos de cada equipo.',
+      'Al superarse un umbral crítico, el motor de reglas evalúa la prioridad correspondiente.',
+      'NetAula clasifica la incidencia, evita duplicados si el problema persiste y notifica al técnico en pantalla.',
     ],
   },
   {
     id: 'faq-2',
-    category: 'zabbix',
-    categoryLabel: 'Monitoreo Zabbix',
-    question: '¿Cuál es el formato JSON exacto que envía Zabbix a la API?',
+    category: 'monitoreo',
+    categoryLabel: 'Monitoreo Proactivo',
+    question: '¿Cómo funcionan las alertas en vivo y la confirmación del técnico?',
     answer:
-      'El webhook transmite un objeto JSON normalizado que contiene el identificador del equipo, su dirección IP, el evento detectado, el valor de la métrica y la severidad.',
-    codeSnippet: `{
-  "host_name": "PC-ALUMNO-01",
-  "ip": "192.168.30.101",
-  "event_name": "High CPU utilization (>95%)",
-  "severity": "High",
-  "item_value": "98.4%",
-  "origen": "AUTOMATICO"
-}`,
+      'Cuando ingresa una incidencia automática nueva, los perfiles de Técnico y Administrador reciben un aviso sonoro acompañado de un banner con el título, prioridad y equipo afectado.',
+    details: [
+      'Al pulsar el botón «Aceptar», se detiene el aviso sonoro y se registra quién aceptó la alerta y la hora exacta.',
+      'Si llegan eventos repetidos del mismo incidente mientras el ticket sigue abierto, solo se actualiza el contador de duplicados sin repetir el sonido.',
+      'Si no hay un técnico conectado en ese momento, el ticket permanece visible como «Pendiente de aceptar».',
+    ],
   },
   {
     id: 'faq-3',
     category: 'vmware',
-    categoryLabel: 'VMware & Simulación',
-    question: '¿Cómo se simula la saturación de una computadora en VMware Workstation?',
+    categoryLabel: 'VMware & Laboratorio',
+    question: '¿Qué permite validar el banco de pruebas VMware dentro de cada ticket?',
     answer:
-      'Para demostrar el funcionamiento del sistema en las pruebas de titulación, se utiliza una máquina virtual en VMware Workstation Pro que representa la PC del alumno:',
+      'El módulo de pruebas permite al personal técnico simular y documentar la compatibilidad del entorno virtualizado utilizado en las Aulas de Innovación Pedagógica antes de desplegar cambios en producción:',
     details: [
-      'En Linux: Ejecutar en la terminal de la máquina virtual el comando: stress-ng --cpu 4 --timeout 60s.',
-      'En Windows: Ejecutar un script de PowerShell en bucle o abrir una aplicación de prueba de estrés de CPU.',
-      'En menos de 30 segundos, el agente Zabbix detecta el salto de CPU por encima del 95% y emite la alerta hacia el Help Desk.',
-      'Al finalizar la prueba, el ticket queda registrado con fecha, hora, métrica exacta (98.4%) y asignación automática a soporte técnico.',
+      'Verifica recursos asignados (vCPU, memoria RAM, almacenamiento y estado de red).',
+      'Comprueba el estado de VMware Tools y la conectividad de la estación virtual.',
+      'Registra un informe con puntuación de compatibilidad y recomendaciones directamente en el historial del ticket.',
     ],
   },
   {
     id: 'faq-4',
     category: 'vmware',
-    categoryLabel: 'VMware & Simulación',
-    question: '¿Cómo se simula la caída o desconexión de una computadora virtual?',
+    categoryLabel: 'VMware & Laboratorio',
+    question: '¿Cómo se supervisa el estado de salud de cada equipo y switch en Red y Equipos?',
     answer:
-      'Existen dos métodos sencillos para simular que un equipo se apaga o pierde red en VMware:',
+      'La vista «Red y Equipos» agrupa automáticamente todos los eventos recibidos por equipo (PC, servidor o switch) y calcula su estado general en tiempo real.',
     details: [
-      'Método 1 (Desconexión de cable de red): En el menú de VMware Workstation, ir a VM → Settings → Network Adapter y desmarcar la casilla "Connected".',
-      'Método 2 (Detención del servicio): En la máquina virtual de Windows, abrir la consola de servicios (services.msc) y detener "Zabbix Agent 2", o en Ubuntu ejecutar: sudo systemctl stop zabbix-agent.',
-      'Zabbix detecta la condición "Zabbix agent is not available (or nodata for 30s)" y crea de inmediato el ticket de fallo de conectividad.',
+      'El estado del equipo (OK, ADVERTENCIA o CAIDO) se determina automáticamente según su ticket abierto de mayor gravedad.',
+      'Muestra las últimas lecturas reportadas (CPU, RAM o disco) junto con la hora de actualización y el listado de tickets asociados.',
     ],
   },
   {
@@ -92,12 +85,12 @@ const FAQ_ITEMS: FAQItem[] = [
     categoryLabel: 'Acuerdos SLA',
     question: '¿Cuáles son los niveles de prioridad y los tiempos máximos de respuesta (SLA)?',
     answer:
-      'Los tiempos de resolución están alineados a las directivas tecnológicas de la Dirección Regional de Educación de Lima Metropolitana (DRELM) y el MINEDU:',
+      'Los tiempos de resolución están alineados a las directivas tecnológicas institucionales para la atención oportuna en laboratorios y aulas:',
     details: [
-      'Baja / Low (< 48 horas): Consultas de software educativo (Scratch, Python), dudas de configuración que no interrumpen clases.',
-      'Media / Medium (< 24 horas): Falla de un puesto individual en el Aula de Innovación (1 a 3 alumnos afectados).',
-      'Alta / High (< 8 horas): Aula completa sin red, switch de distribución saturado o caída de enlace troncal (30+ alumnos afectados).',
-      'Urgente / Urgent (< 2 horas): Caída del enlace principal de fibra, apagón general en jornada de evaluaciones censales oficiales.',
+      'Baja / Low (< 48 horas): Consultas de software educativo o ajustes menores que no interrumpen clases.',
+      'Media / Medium (< 24 horas): Falla de un puesto individual en el laboratorio (1 a 3 alumnos afectados).',
+      'Alta / High (< 8 horas): Aula completa sin red, switch de distribución saturado o caída de enlace (30+ alumnos afectados).',
+      'Urgente / Urgent (< 2 horas): Caída de enlace troncal o interrupción general durante evaluaciones oficiales.',
     ],
   },
   {
@@ -106,28 +99,28 @@ const FAQ_ITEMS: FAQItem[] = [
     categoryLabel: 'Acuerdos SLA',
     question: '¿Cómo diferencia el sistema una falla aislada de un apagón masivo?',
     answer:
-      'El motor de correlación de EduDesk analiza los eventos simultáneos de telemetría. Si solo falla una dirección IP (192.168.30.101), se categoriza como "FALLA_LOCAL_AISLADA". Si se detecta la pérdida de señal de telecomunicaciones en múltiples nodos de una misma zona o una trampa Last Gasp (0 VAC), el sistema activa el protocolo de "ALERTA CRÍTICA · INTERRUPCIÓN GENERAL DE RED" y habilita la consola de llamada telefónica de contingencia.',
+      'El motor de correlación de NetAula analiza los eventos simultáneos de telemetría. Si solo falla una dirección IP, se categoriza como falla local aislada. Si se detecta pérdida de señal en múltiples nodos de una misma zona o señales de corte eléctrico, el sistema activa la alerta crítica de interrupción general y habilita la consola de llamada telefónica de contingencia.',
   },
   {
     id: 'faq-7',
     category: 'operacion',
     categoryLabel: 'Operación del Sistema',
-    question: '¿Quiénes pueden visualizar, gestionar y cerrar los tickets de soporte?',
+    question: '¿Qué funciones tiene cada rol dentro de NetAula?',
     answer:
-      'EduDesk implementa control de acceso basado en roles (RBAC):',
+      'NetAula implementa control de acceso basado en roles (RBAC) para ordenar la atención técnica:',
     details: [
-      'Docentes y Alumnos (Usuario General): Pueden crear solicitudes manuales, ver el estado de sus propios reportes y consultar guías SLA.',
-      'Técnicos de Soporte TI: Tienen acceso a la lista global de incidentes, pueden actualizar el estado (Abierto → En Progreso → Resuelto) y agregar notas técnicas de diagnóstico.',
-      'Administrador de Red NOC: Acceso total a la topología Packet Tracer, correlación de apagones masivos, registro de llamadas y administración de métricas.',
+      'Docentes y Alumnos: Crean reportes manuales de incidencias y realizan seguimiento de sus tickets.',
+      'Técnicos de Soporte TI: Reciben alertas automáticas, revisan su bandeja exclusiva de «Mis Tickets Asignados», diagnostican equipos y resuelven incidencias.',
+      'Administrador de Red: Administra cuentas y disponibilidad en «Técnicos», asigna tickets con indicaciones al técnico, configura reglas de monitoreo y supervisa el tablero completo.',
     ],
   },
   {
     id: 'faq-8',
     category: 'database',
-    categoryLabel: 'Base de Datos & Arquitectura',
-    question: '¿Cómo se almacena la información y cómo se sincronizan los tickets en pantalla?',
+    categoryLabel: 'Sincronización & Reportes',
+    question: '¿Cómo se actualizan los tickets en pantalla y cómo se exportan los reportes?',
     answer:
-      'La arquitectura cuenta con persistencia dual: en el backend Node.js / Express se almacenan en caché seguro y se estructuran para la base de datos relacional MySQL / MariaDB (tablas: tickets_soporte, historial_estados, telemetria_snmp, instituciones_educativas). En el cliente web, un sondeo asíncrono actualiza la interfaz cada 2.5 segundos, permitiendo que las alertas de VMware se muestren en tiempo real sin recargar la página.',
+      'La plataforma mantiene sincronización continua entre el servidor y el navegador para mostrar incidencias en tiempo real sin recargar la página. Además, la sección «Fallas por Distrito» permite analizar recurrencias territoriales y exportar conjuntos de datos estructurados (CSV y JSON) listos para su análisis en Power BI.',
   },
 ];
 
@@ -138,11 +131,11 @@ export const FAQSection: React.FC = () => {
 
   const categories = [
     { id: 'all', label: 'Todas las preguntas' },
-    { id: 'zabbix', label: 'Monitoreo Zabbix' },
-    { id: 'vmware', label: 'VMware & Simulación' },
+    { id: 'monitoreo', label: 'Monitoreo Proactivo' },
+    { id: 'vmware', label: 'VMware & Equipos' },
     { id: 'sla', label: 'Niveles SLA & Tiempos' },
     { id: 'operacion', label: 'Roles & Operación' },
-    { id: 'database', label: 'Base de Datos' },
+    { id: 'database', label: 'Sincronización & Reportes' },
   ];
 
   const filteredFaqs = FAQ_ITEMS.filter((item) => {
@@ -179,10 +172,10 @@ export const FAQSection: React.FC = () => {
             <span className="text-xs text-indigo-200">Soporte Técnico Escolar</span>
           </div>
           <h1 className="text-xl font-bold text-white tracking-tight">
-            Preguntas Frecuentes sobre EduDesk & Monitoreo Proactivo
+            Preguntas Frecuentes sobre NetAula & Monitoreo Proactivo
           </h1>
           <p className="text-xs text-slate-300 max-w-3xl leading-relaxed">
-            Consulte las respuestas a las interrogantes más frecuentes sobre el flujo automatizado de alertas Zabbix, simulación en máquinas virtuales VMware, cumplimiento de SLA y triaje de incidencias en instituciones educativas.
+            Consulte las respuestas a las interrogantes más frecuentes sobre la detección automática de incidencias, validación en entornos virtuales VMware, cumplimiento de SLA y operación de la mesa de ayuda.
           </p>
         </div>
       </div>
@@ -193,7 +186,7 @@ export const FAQSection: React.FC = () => {
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Buscar pregunta frecuente por palabra clave (ej. CPU, Zabbix, SLA, VMware, roles)..."
+            placeholder="Buscar pregunta frecuente por palabra clave (ej. CPU, alertas, SLA, VMware, roles)..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-9 pr-4 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500"
@@ -278,17 +271,6 @@ export const FAQSection: React.FC = () => {
                           </li>
                         ))}
                       </ul>
-                    )}
-
-                    {faq.codeSnippet && (
-                      <div className="space-y-1">
-                        <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider">
-                          Estructura JSON del Evento Webhook:
-                        </span>
-                        <pre className="p-3 rounded-lg bg-slate-900 text-slate-100 font-mono text-[11px] overflow-x-auto border border-slate-800">
-                          {faq.codeSnippet}
-                        </pre>
-                      </div>
                     )}
                   </div>
                 )}

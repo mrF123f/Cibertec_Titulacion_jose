@@ -23,14 +23,14 @@ export interface MonitoringRulesConfig {
   updatedBy: string;
 }
 
-const RULES_FILE = path.join('/tmp', 'edudesk_monitoring_rules.json');
+const RULES_FILE = path.join('/tmp', 'netaula_monitoring_rules.json');
 
 export const DEFAULT_MONITORING_RULES: MonitoringRulesConfig = {
   rules: [
     {
       id: 'network_disconnect',
       nombre: 'Desconexión Física de Red / Agente Inaccesible',
-      descripcion: 'Dispara ticket cuando el agente Zabbix deja de responder (nodata / unreachable).',
+      descripcion: 'Dispara ticket cuando el equipo monitoreado deja de responder por pérdida de red.',
       metrica: 'nodata / ICMP ping',
       umbral: 30,
       unidad: 's',
@@ -60,8 +60,8 @@ export const DEFAULT_MONITORING_RULES: MonitoringRulesConfig = {
     {
       id: 'agent_service_down',
       nombre: 'Interrupción de Servicio Crítico de Monitoreo',
-      descripcion: 'Notifica si el servicio del agente Zabbix es detenido en la estación.',
-      metrica: 'service.info[Zabbix Agent]',
+      descripcion: 'Notifica si el servicio de monitoreo es detenido en la estación.',
+      metrica: 'service.status[monitor-agent]',
       umbral: 1,
       unidad: 'estado',
       prioridad: 'high',
@@ -72,7 +72,7 @@ export const DEFAULT_MONITORING_RULES: MonitoringRulesConfig = {
   autoResolverConOk: true,
   correlacionZonalMinCaidas: 2,
   updatedAt: 'Configuración inicial del sistema',
-  updatedBy: 'Sistema EduDesk',
+  updatedBy: 'Sistema NetAula',
 };
 
 export function getMonitoringRules(): MonitoringRulesConfig {

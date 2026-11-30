@@ -1,11 +1,9 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Ticket, Priority, TicketStatus } from './types/helpdesk';
 import { INITIAL_TICKETS, PRIORITY_CONFIGS } from './data/mockData';
-import { PrioritySelector } from './components/PrioritySelector';
 import { TicketSubmissionModal } from './components/TicketSubmissionModal';
 import { TicketDetailModal } from './components/TicketDetailModal';
 import { ThesisValidationPanel } from './components/ThesisValidationPanel';
-import { ArchitectureDocs } from './components/ArchitectureDocs';
 import { ZonalBlackoutMonitor } from './components/ZonalBlackoutMonitor';
 import { useAuth } from './context/AuthContext';
 import { ShareDeployModal } from './components/ShareDeployModal';
@@ -24,7 +22,6 @@ import {
   Layers,
   ChevronRight,
   Info,
-  Sliders,
   RefreshCw,
   Cpu,
   User,
@@ -39,7 +36,6 @@ import {
   PhoneCall,
   ZapOff,
   Volume2,
-  Network,
   X,
   Bell,
   Menu,
@@ -52,8 +48,6 @@ import {
 } from 'lucide-react';
 import { EmergencyPhoneModal } from './components/EmergencyPhoneModal';
 import { LoginPortal } from './components/LoginPortal';
-import { PacketTracerTopology } from './components/PacketTracerTopology';
-import { ZabbixConnectionModal } from './components/ZabbixConnectionModal';
 import { FAQSection } from './components/FAQSection';
 import { DistrictFailureDashboard } from './components/DistrictFailureDashboard';
 import { HostMonitorView } from './components/HostMonitorView';
@@ -66,7 +60,6 @@ export default function App() {
   const { currentUser, token, logout } = useAuth();
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isZabbixModalOpen, setIsZabbixModalOpen] = useState(false);
   const [techniciansRefreshKey, setTechniciansRefreshKey] = useState(0);
   const isGeneralUser = currentUser?.rol === 'DOCENTE' || currentUser?.rol === 'ALUMNO';
   const isTechnician = currentUser?.rol === 'TECNICO';
@@ -79,12 +72,9 @@ export default function App() {
     | 'hosts'
     | 'monitoring-rules'
     | 'users-roles'
-    | 'packet-tracer'
     | 'siniestros'
     | 'distritos-report'
-    | 'priorities'
     | 'thesis'
-    | 'architecture'
     | 'faq'
   >('tickets');
 
@@ -164,7 +154,9 @@ export default function App() {
 
   const [tickets, setTickets] = useState<Ticket[]>(() => {
     try {
-      const saved = localStorage.getItem('edudesk_tickets_cache');
+      const saved =
+        localStorage.getItem('netaula_tickets_cache') ||
+        localStorage.getItem('edudesk_tickets_cache');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
@@ -183,7 +175,7 @@ export default function App() {
 
   React.useEffect(() => {
     try {
-      localStorage.setItem('edudesk_tickets_cache', JSON.stringify(tickets));
+      localStorage.setItem('netaula_tickets_cache', JSON.stringify(tickets));
     } catch {}
   }, [tickets]);
 
@@ -243,7 +235,7 @@ export default function App() {
     }
   }, [currentUser?.rol]);
 
-  // Sincronización en tiempo real con el backend de Webhooks de Zabbix y Vercel
+  // Sincronización en tiempo real con el backend de telemetría y Vercel
   React.useEffect(() => {
     const handleIncomingTicketsList = (incoming: Ticket[]) => {
       const cleanedIncoming = incoming.map((t) => cleanAndEnrichTicket(t));
@@ -376,9 +368,6 @@ export default function App() {
     return () => clearInterval(interval);
   }, []);
 
-  // Priority sandbox tester in Priorities tab
-  const [sandboxPriority, setSandboxPriority] = useState<Priority>('high');
-
   // Critical Blackout / Silent Disconnection Alert for Administrator
   const [criticalBlackoutAlert, setCriticalBlackoutAlert] = useState<{
     ticket: Ticket;
@@ -474,7 +463,7 @@ export default function App() {
       reporterUserId: 'usr-4',
       reporterName: 'Sensor de Red Automatizado (VLAN 30)',
       reporterRole: 'Monitoreo Proactivo de Red',
-      reporterEmail: 'telemetria@edudesk.edu.pe',
+      reporterEmail: 'telemetria@netaula.edu.pe',
       classroomLab: 'Laboratorio AIP 2 (Pabellón B)',
       createdAt: formattedDate,
       slaTargetHours: 8,
@@ -639,10 +628,10 @@ export default function App() {
           </button>
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-xs">
-              ED
+              NA
             </div>
             <div>
-              <span className="font-bold text-slate-900 text-sm block leading-none">EduDesk TI</span>
+              <span className="font-bold text-slate-900 text-sm block leading-none">NetAula</span>
               <span className="text-[10px] text-slate-500 font-medium">Mesa de Ayuda TI</span>
             </div>
           </div>
@@ -675,11 +664,11 @@ export default function App() {
           <div className="flex items-center justify-between mb-3.5">
             <div className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-700 to-indigo-500 text-white flex items-center justify-center shadow-sm shadow-indigo-200 font-bold text-sm tracking-tight">
-                ED
+                NA
               </div>
               <div>
                 <h1 className="text-base font-bold text-slate-900 tracking-tight leading-tight">
-                  EduDesk TI
+                  NetAula
                 </h1>
                 <p className="text-[11px] font-semibold text-indigo-600 leading-tight">
                   Mesa de Ayuda TI
@@ -695,33 +684,16 @@ export default function App() {
             </button>
           </div>
 
-          {/* Telemetry Status badge & connection helper (Configurar solo ADMIN) */}
-          {isAdmin ? (
-            <button
-              type="button"
-              onClick={() => setIsZabbixModalOpen(true)}
-              title="Ver URL y configuración para conectar Zabbix en VMware"
-              className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 text-[11px] text-emerald-800 transition-colors cursor-pointer text-left"
-            >
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                <span className="font-semibold">Telemetría Zabbix</span>
-              </div>
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-200 text-emerald-900 font-mono">
-                Configurar
-              </span>
-            </button>
-          ) : (
-            <div className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200/80 text-[11px] text-emerald-800">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                <span className="font-semibold">Telemetría Zabbix</span>
-              </div>
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono">
-                Activo
-              </span>
+          {/* Live Telemetry Status badge */}
+          <div className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200/80 text-[11px] text-emerald-800">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+              <span className="font-semibold">Telemetría en Vivo</span>
             </div>
-          )}
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono">
+              Activo
+            </span>
+          </div>
 
           {/* Primary Action Button */}
           <button
@@ -825,7 +797,7 @@ export default function App() {
               >
                 <div className="flex items-center gap-2.5">
                   <Users className="w-4 h-4 text-rose-600" />
-                  <span>TÉCNICOS A DISPOSICIÓN</span>
+                  <span>Técnicos</span>
                 </div>
                 <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800">
                   Admin
@@ -853,21 +825,6 @@ export default function App() {
               </button>
             </>
           )}
-
-          <button
-            onClick={() => {
-              setActiveSection('packet-tracer');
-              setIsMobileMenuOpen(false);
-            }}
-            className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-colors cursor-pointer ${
-              activeSection === 'packet-tracer'
-                ? 'bg-indigo-50 text-indigo-700 font-bold border border-indigo-200/70'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-            }`}
-          >
-            <Network className="w-4 h-4 text-indigo-500" />
-            <span>Topología Packet Tracer</span>
-          </button>
 
           <button
             onClick={() => {
@@ -905,36 +862,6 @@ export default function App() {
             <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-700">
               7
             </span>
-          </button>
-
-          <button
-            onClick={() => {
-              setActiveSection('priorities');
-              setIsMobileMenuOpen(false);
-            }}
-            className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-colors cursor-pointer ${
-              activeSection === 'priorities'
-                ? 'bg-indigo-50 text-indigo-700 font-bold border border-indigo-200/70'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-            }`}
-          >
-            <Sliders className="w-4 h-4 text-indigo-500" />
-            <span>{isGeneralUser ? 'Guía de Prioridades SLA' : 'Matriz de Prioridades SLA'}</span>
-          </button>
-
-          <button
-            onClick={() => {
-              setActiveSection('architecture');
-              setIsMobileMenuOpen(false);
-            }}
-            className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-colors cursor-pointer ${
-              activeSection === 'architecture'
-                ? 'bg-indigo-50 text-indigo-700 font-bold border border-indigo-200/70'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-            }`}
-          >
-            <Server className="w-4 h-4 text-indigo-500" />
-            <span>{isGeneralUser ? 'Memoria del Proyecto' : 'Arquitectura del Sistema'}</span>
           </button>
 
           <button
@@ -1027,10 +954,10 @@ export default function App() {
                     <span>Señal de Alerta en Tiempo Real</span>
                   </div>
                   <h3 className="text-xl font-black text-white leading-tight">
-                    Falla Detectada desde VMware Zabbix
+                    Falla Detectada por Telemetría en Vivo
                   </h3>
                   <p className="text-xs text-red-100 mt-1">
-                    Evento recibido y procesado por el Webhook de EduDesk
+                    Evento recibido y procesado por NetAula
                   </p>
                 </div>
 
@@ -1659,148 +1586,11 @@ export default function App() {
 
           {/* Section: Configurar Reglas de Monitoreo (estrictamente solo ADMIN) */}
           {activeSection === 'monitoring-rules' && isAdmin && (
-            <MonitoringRulesView
-              token={token}
-              onOpenZabbixGuide={() => setIsZabbixModalOpen(true)}
-            />
+            <MonitoringRulesView token={token} />
           )}
 
           {/* Section: Preguntas Frecuentes (FAQ) */}
           {activeSection === 'faq' && <FAQSection />}
-
-          {/* Section: Cisco Packet Tracer Network Topology (TOPOLOGIA.pkt) */}
-          {activeSection === 'packet-tracer' && (
-            <PacketTracerTopology onTriggerNetworkIncident={handleAddNewTicket} />
-          )}
-
-          {/* Section 3: Priority Selector Showcase & SLA Guidelines */}
-          {activeSection === 'priorities' && (
-            <div className="space-y-6">
-              <div className="p-5 rounded-2xl bg-white border border-slate-200">
-                <div className="flex items-center gap-2">
-                  <Sliders className="w-5 h-5 text-indigo-600" />
-                  <h1 className="text-lg font-bold text-slate-900">
-                    Selector de Nivel de Prioridad para Personal de TI (SLA Matrix)
-                  </h1>
-                </div>
-                <p className="text-xs text-slate-500 mt-1 max-w-3xl">
-                  Componente interactivo diseñado para categorizar incidentes en 4 niveles (Low, Medium, High, Urgent) conforme a las directivas tecnológicas de la DRELM y tiempos máximos de intervención de mesa de ayuda en instituciones educativas.
-                </p>
-              </div>
-
-              {/* Live Interactive Sandbox */}
-              <div className="p-6 rounded-2xl bg-white border border-slate-200 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h2 className="text-sm font-bold text-slate-900">
-                      Demostración Interactiva del Selector de Prioridad
-                    </h2>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Haga clic en cualquiera de las 4 tarjetas para probar el comportamiento reactivo y cálculo de SLA:
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => setIsNewTicketModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Probar en Formulario de Ticket</span>
-                  </button>
-                </div>
-
-                <PrioritySelector value={sandboxPriority} onChange={setSandboxPriority} />
-
-                {/* Technical Breakdown of the selected Priority */}
-                <div className="mt-4 p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2 text-xs">
-                  <span className="font-bold text-slate-900 block">
-                    Criterios Técnicos para Especialistas de Soporte:
-                  </span>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-slate-700">
-                    <div>
-                      <strong>Tiempo Máximo de Primera Respuesta:</strong>{' '}
-                      <span className="font-mono font-semibold">
-                        {Math.max(1, Math.floor(PRIORITY_CONFIGS[sandboxPriority].slaHours / 4))} hora(s)
-                      </span>
-                    </div>
-                    <div>
-                      <strong>Tiempo Máximo de Solución Definitiva (SLA):</strong>{' '}
-                      <span className="font-mono font-semibold text-indigo-600">
-                        {PRIORITY_CONFIGS[sandboxPriority].slaHours} horas
-                      </span>
-                    </div>
-                    <div className="md:col-span-2">
-                      <strong>Impacto en Aulas de Innovación (AIP / CRT):</strong>{' '}
-                      <span>{PRIORITY_CONFIGS[sandboxPriority].impactLevel}</span>
-                    </div>
-                    <div className="md:col-span-2">
-                      <strong>Acción recomendada en infraestructura:</strong>{' '}
-                      <span>
-                        {sandboxPriority === 'urgent'
-                          ? 'Acceso inmediato a consola remota del switch central, verificación de enlace de fibra y conmutación por error (Failover).'
-                          : sandboxPriority === 'high'
-                          ? 'Diagnóstico del switch de distribución del pabellón y reconfiguración de subred en el lote de computadoras afectadas.'
-                          : sandboxPriority === 'medium'
-                          ? 'Diagnóstico del puesto individual, verificación de cableado UTP Cat6 y ajuste de controlador de red.'
-                          : 'Actualización programada de software educativo en el repositorio de la institución.'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Comparative Table of Priorities */}
-              <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-                <div className="px-6 py-4 border-b border-slate-200">
-                  <h3 className="text-sm font-bold text-slate-900">
-                    Tabla Comparativa de Prioridades de Mesa de Ayuda Escolar
-                  </h3>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold">
-                      <tr>
-                        <th className="px-6 py-3">Nivel (Esp / Eng)</th>
-                        <th className="px-6 py-3">SLA Resolución</th>
-                        <th className="px-6 py-3">Alcance de Alumnos</th>
-                        <th className="px-6 py-3">Escenario Típico</th>
-                        <th className="px-6 py-3">Canal de Escalamiento</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 text-slate-700">
-                      <tr className="hover:bg-slate-50">
-                        <td className="px-6 py-3 font-bold text-sky-700">Baja / Low</td>
-                        <td className="px-6 py-3 font-mono font-semibold">&lt; 48 horas</td>
-                        <td className="px-6 py-3">0 alumnos afectados</td>
-                        <td className="px-6 py-3">Consultas de configuración de plantillas Scratch / Python.</td>
-                        <td className="px-6 py-3">Mesa de ayuda digital / Correo</td>
-                      </tr>
-                      <tr className="hover:bg-slate-50">
-                        <td className="px-6 py-3 font-bold text-emerald-700">Media / Medium</td>
-                        <td className="px-6 py-3 font-mono font-semibold">&lt; 24 horas</td>
-                        <td className="px-6 py-3">1 a 3 alumnos</td>
-                        <td className="px-6 py-3">Puesto individual con parpadeo o equipo congelado en Lab AIP.</td>
-                        <td className="px-6 py-3">Coordinador CIST local</td>
-                      </tr>
-                      <tr className="hover:bg-slate-50">
-                        <td className="px-6 py-3 font-bold text-amber-700">Alta / High</td>
-                        <td className="px-6 py-3 font-mono font-semibold">&lt; 8 horas</td>
-                        <td className="px-6 py-3">Aula completa (30+ alumnos)</td>
-                        <td className="px-6 py-3">Falla de switch de distribución o sin conexión a internet en AIP.</td>
-                        <td className="px-6 py-3">Especialista TI presencial</td>
-                      </tr>
-                      <tr className="hover:bg-slate-50">
-                        <td className="px-6 py-3 font-bold text-rose-700">Urgente / Urgent</td>
-                        <td className="px-6 py-3 font-mono font-semibold">&lt; 2 horas</td>
-                        <td className="px-6 py-3">Colegio completo / Jornada censal</td>
-                        <td className="px-6 py-3">Caída del enlace principal de fibra durante evaluaciones MINEDU.</td>
-                        <td className="px-6 py-3">Equipo de Guardia Rápida / Soporte</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          )}
 
           {/* Section: Zonal Blackout & Network Monitor */}
           {activeSection === 'siniestros' && (
@@ -1822,11 +1612,6 @@ export default function App() {
           {/* Section 4: Thesis Validation Panel */}
           {activeSection === 'thesis' && (
             <ThesisValidationPanel tickets={tickets} />
-          )}
-
-          {/* Section 5: Architecture & Systems Docs */}
-          {activeSection === 'architecture' && (
-            <ArchitectureDocs />
           )}
         </main>
 
@@ -1873,13 +1658,6 @@ export default function App() {
         targetSchoolName={phoneTargetSchool}
         associatedTicket={criticalBlackoutAlert?.ticket || selectedTicket}
         onLogCallToTicket={handleLogCallToTicket}
-      />
-
-      {/* Zabbix & VMware Live Connection Setup Modal */}
-      <ZabbixConnectionModal
-        isOpen={isZabbixModalOpen}
-        onClose={() => setIsZabbixModalOpen(false)}
-        onTicketInjected={handleAddNewTicket}
       />
     </div>
   );

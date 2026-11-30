@@ -172,14 +172,18 @@ export function cleanAndEnrichTicket(rawTicket: any): Ticket {
       clean = `Incidencia automática en ${hostName}`;
     }
     finalTitle = clean.includes(hostName) ? clean : `${clean} · ${hostName}`;
-    if (finalDesc.includes('El agente Zabbix reporta un problema crítico')) {
+    if (finalDesc.toLowerCase().includes('reporta un problema crítico')) {
       finalDesc = `Incidencia de hardware/red reportada en la estación ${hostName}. Telemetría automática en espera de validación técnica.`;
     }
   }
 
-  // Strip any leftover "Historia para el jurado" text
+  // Strip any leftover "Historia para el jurado" or "Zabbix" text from visible descriptions
   finalDesc = finalDesc
     .replace(/Historia para el jurado:[^.]*\./gi, '')
+    .replace(/Zabbix Server 7\.0 LTS/gi, 'servidor de monitoreo')
+    .replace(/Zabbix Agent 2/gi, 'agente de monitoreo')
+    .replace(/Zabbix agent/gi, 'agente de monitoreo')
+    .replace(/\bZabbix\b/gi, 'monitoreo')
     .replace(/\s{2,}/g, ' ')
     .trim();
 
@@ -201,10 +205,9 @@ export function cleanAndEnrichTicket(rawTicket: any): Ticket {
 
   // 6. Clean institutional references
   const cleanUgel = 'Mesa de Ayuda';
-  const cleanEmail = (rawTicket.reporterEmail || 'telemetria@edudesk.edu.pe').replace(
-    /@ugel07\.(gob|edu)\.pe/g,
-    '@edudesk.edu.pe'
-  );
+  const cleanEmail = (rawTicket.reporterEmail || 'telemetria@netaula.edu.pe')
+    .replace(/@ugel07\.(gob|edu)\.pe/g, '@netaula.edu.pe')
+    .replace(/@edudesk\.edu\.pe/g, '@netaula.edu.pe');
   const cleanSchool = (rawTicket.schoolName || 'I.E. Antenor Orrego Espinoza').replace(
     /UGEL\s*07/gi,
     'Sede'
@@ -214,12 +217,19 @@ export function cleanAndEnrichTicket(rawTicket: any): Ticket {
     'Sede'
   );
 
+  const cleanedComments = comments.map((c: any) => ({
+    ...c,
+    author: typeof c?.author === 'string' ? c.author.replace(/Zabbix Webhook Controller/gi, 'Controlador de Telemetría').replace(/\bZabbix\b/gi, 'Monitoreo') : c?.author,
+    text: typeof c?.text === 'string' ? c.text.replace(/Zabbix Server 7\.0 LTS/gi, 'servidor de monitoreo').replace(/\bdesde Zabbix\b/gi, 'desde el monitor de red').replace(/\bZabbix\b/gi, 'monitoreo') : c?.text,
+  }));
+
   const cleanedTicket: any = {
     ...rawTicket,
     title: finalTitle,
     titulo: finalTitle,
     description: finalDesc,
     descripcion: finalDesc,
+    comments: cleanedComments,
     priority,
     tipoFalla,
     casoNumero,
