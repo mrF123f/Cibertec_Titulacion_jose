@@ -948,3 +948,19 @@ export function getPublicTechnicians(): Array<{
       };
     });
 }
+
+/**
+ * Valida el token y vuelve a consultar la cuenta: si el administrador la suspendió o le cambió
+ * el rol, el cambio se aplica de inmediato y no recién cuando vence el token (12 h).
+ * Si la cuenta no se encuentra en esta instancia (cuentas creadas en otra función serverless),
+ * se confía en los datos firmados del token.
+ */
+export function verifyActiveUser(authHeader?: string): PublicUser | null {
+  const tokenUser = verifyBearerToken(authHeader);
+  if (!tokenUser) return null;
+  const { accounts } = getAllActiveAccounts();
+  const acc = accounts.find((a) => a.id === tokenUser.id);
+  if (!acc) return tokenUser;
+  if (acc.activo === false) return null;
+  return toPublicUser(acc);
+}

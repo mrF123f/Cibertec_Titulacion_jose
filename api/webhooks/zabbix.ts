@@ -1,44 +1,46 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import fs from 'fs';
 import path from 'path';
-import { verifyBearerToken } from '../_auth.js';
+import { verifyActiveUser } from '../_auth.js';
 import { aggregateHostsFromWebhookTickets } from '../_hosts.js';
-import { getMonitoringRules, saveMonitoringRules } from '../_rules.js';
+import { loadMonitoringRules, persistMonitoringRules } from '../_rules.js';
+import { getTickets, mutateTickets, nextTicketCode } from '../_store.js';
 
-const CACHE_FILE = path.join('/tmp', 'zabbix_tickets_cache.json');
+const REOPEN_WINDOW_MS = 30 * 60 * 1000; // una falla que reaparece en 30 min reabre su ticket
+const CASCADE_WINDOW_MS = 15 * 60 * 1000; // hosts caídos tras la caída de un switch/router
+const MAX_FIELD_LENGTH = 500;
 
-function getCachedTickets(): any[] {
+function parseBody(req: VercelRequest): any {
+  if (typeof req.body !== 'string') return req.body || {};
   try {
-    if (fs.existsSync(CACHE_FILE)) {
-      const raw = fs.readFileSync(CACHE_FILE, 'utf-8');
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
-    }
-  } catch (err) {
-    console.warn('[Zabbix Webhook] Error reading cache file:', err);
-  }
-  return [];
-}
-
-function saveCachedTickets(tickets: any[]) {
-  try {
-    fs.writeFileSync(CACHE_FILE, JSON.stringify(tickets.slice(0, 50), null, 2), 'utf-8');
-  } catch (err) {
-    console.warn('[Zabbix Webhook] Error writing cache file:', err);
+    return JSON.parse(req.body || '{}');
+  } catch {
+    return {};
   }
 }
 
-// Código correlativo TK-AAAA-NNNN (evita colisiones del aleatorio de 4 dígitos)
-function nextTicketCode(current: any[]): string {
-  const year = new Date().getFullYear();
-  const prefix = `TK-${year}-`;
-  const max = current.reduce((acc, t) => {
-    const code = String(t?.code || '');
-    if (!code.startsWith(prefix)) return acc;
-    const n = Number(code.slice(prefix.length));
-    return Number.isFinite(n) && n > acc ? n : acc;
-  }, 8100); // 8001-80xx quedan para los tickets demo de mockData
-  return `${prefix}${max + 1}`;
+function isNetworkDevice(name: string, tipo?: string): boolean {
+  const n = `${name} ${tipo || ''}`.toLowerCase();
+  return /\b(switch|router|sw-[\w-]+|r\d+-[\w-]+)\b/.test(n);
+}
+
+function sameSubnet24(a?: string, b?: string): boolean {
+  const re = /^(\d{1,3}\.\d{1,3}\.\d{1,3})\.\d{1,3}$/;
+  const ma = String(a || '').match(re);
+  const mb = String(b || '').match(re);
+  return !!ma && !!mb && ma[1] === mb[1];
+}
+
+/** Tickets visibles para el usuario: los generales solo ven automáticos y sus propios manuales. */
+function visibleTickets(tickets: any[], user: { id: string; email: string; rol: string }): any[] {
+  if (user.rol === 'ADMIN' || user.rol === 'TECNICO') return tickets;
+  const email = String(user.email || '').toLowerCase();
+  return tickets.filter(
+    (t) =>
+      t.origen === 'AUTOMATICO' ||
+      t.reporterUserId === user.id ||
+      String(t.reporterEmail || '').toLowerCase() === email
+  );
 }
 
 // Secreto compartido con el Media Type de Zabbix (header X-EduDesk-Token)
@@ -120,7 +122,7 @@ function mapZabbixSeverityToPriority(severity?: string): 'low' | 'medium' | 'hig
   return 'urgent';
 }
 
-export default function handler(req: VercelRequest, res: VercelResponse) {
+export default async function handler(req: VercelRequest, res: VercelResponse) {
   const action = String(req.query?.action || '').trim();
   const isAuthProtectedAction =
     action === 'hosts' || action === 'acknowledge' || action === 'assign' || action === 'rules';
@@ -135,7 +137,7 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
 
   // Configurar Reglas de Monitoreo (solo ADMIN)
   if (action === 'rules' && (req.method === 'GET' || req.method === 'PUT')) {
-    const user = verifyBearerToken(req.headers.authorization as string | undefined);
+    const user = verifyActiveUser(req.headers.authorization as string | undefined);
     if (!user) {
       return res.status(401).json({ success: false, error: 'Se requiere autenticación.' });
     }
@@ -146,16 +148,15 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
       });
     }
     if (req.method === 'GET') {
-      return res.status(200).json({ success: true, config: getMonitoringRules() });
+      return res.status(200).json({ success: true, config: await loadMonitoringRules() });
     }
-    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
-    const result = saveMonitoringRules(body, user.nombre);
+    const result = await persistMonitoringRules(parseBody(req), user.nombre);
     return res.status(result.success ? 200 : 400).json(result);
   }
 
   // CU-10: GET /api/hosts (solo ADMIN y TECNICO)
   if (req.method === 'GET' && action === 'hosts') {
-    const user = verifyBearerToken(req.headers.authorization as string | undefined);
+    const user = verifyActiveUser(req.headers.authorization as string | undefined);
     if (!user) {
       return res.status(401).json({ success: false, error: 'Se requiere autenticación.' });
     }
@@ -165,7 +166,7 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
         error: 'Acceso restringido a roles ADMIN o TECNICO.',
       });
     }
-    const hosts = aggregateHostsFromWebhookTickets(getCachedTickets());
+    const hosts = aggregateHostsFromWebhookTickets(await getTickets());
     return res.status(200).json({
       success: true,
       count: hosts.length,
@@ -175,7 +176,7 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
 
   // CU-06: PATCH /api/tickets/:id/acknowledge (solo ADMIN y TECNICO)
   if (req.method === 'PATCH' && action === 'acknowledge') {
-    const user = verifyBearerToken(req.headers.authorization as string | undefined);
+    const user = verifyActiveUser(req.headers.authorization as string | undefined);
     if (!user) {
       return res.status(401).json({ success: false, error: 'Se requiere autenticación.' });
     }
@@ -186,20 +187,24 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
       });
     }
     const targetId = String(req.query?.id || '').trim();
-    const cache = getCachedTickets();
-    const idx = cache.findIndex((t) => t.id === targetId);
-    if (idx === -1) {
-      return res.status(404).json({ success: false, error: 'Ticket no encontrado en caché del servidor.' });
+    const ticket = await mutateTickets((cache) => {
+      const t = cache.find((x) => x.id === targetId);
+      // Se conserva quién aceptó primero la alerta
+      if (t && !t.acknowledgedBy) {
+        t.acknowledgedBy = user.nombre;
+        t.acknowledgedAt = formatPeruDateTime(true);
+      }
+      return t || null;
+    });
+    if (!ticket) {
+      return res.status(404).json({ success: false, error: 'Ticket no encontrado en el servidor.' });
     }
-    cache[idx].acknowledgedBy = user.nombre;
-    cache[idx].acknowledgedAt = formatPeruDateTime(true);
-    saveCachedTickets(cache);
-    return res.status(200).json({ success: true, ticket: cache[idx] });
+    return res.status(200).json({ success: true, ticket });
   }
 
   // CU-07: PATCH /api/tickets/:id/assign (solo ADMIN / Coordinador)
   if (req.method === 'PATCH' && action === 'assign') {
-    const user = verifyBearerToken(req.headers.authorization as string | undefined);
+    const user = verifyActiveUser(req.headers.authorization as string | undefined);
     if (!user) {
       return res.status(401).json({ success: false, error: 'Se requiere autenticación.' });
     }
@@ -209,18 +214,16 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
         error: 'Solo el coordinador (ADMIN) puede asignar técnicos.',
       });
     }
-    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
-    const asignadoA = String(body?.asignadoA || '').trim();
-    const assignmentNote = String(body?.assignmentNote || '').trim();
+    const body = parseBody(req);
+    const asignadoA = String(body?.asignadoA || '').trim().slice(0, 120);
+    const assignmentNote = String(body?.assignmentNote || '').trim().slice(0, 1000);
     if (!asignadoA) {
       return res.status(400).json({ success: false, error: 'Debe indicar el técnico asignado.' });
     }
     const targetId = String(req.query?.id || '').trim();
-    const cache = getCachedTickets();
+    const assigned = await mutateTickets((cache) => {
     const idx = cache.findIndex((t) => t.id === targetId);
-    if (idx === -1) {
-      return res.status(404).json({ success: false, error: 'Ticket no encontrado en caché del servidor.' });
-    }
+    if (idx === -1) return null;
     const prevStatus = cache[idx].status;
     const assignedTime = formatPeruDateTime(false);
     cache[idx].asignadoA = asignadoA;
@@ -233,10 +236,14 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
     if (prevStatus === 'open') {
       cache[idx].status = 'in_progress';
     }
-    cache[idx].comments = [
+    const commentId = /^c-assign-\d+$/.test(String(body?.commentId || ''))
+      ? String(body.commentId)
+      : `c-assign-${Date.now()}`;
+    const alreadyLogged = (cache[idx].comments || []).some((c: any) => c.id === commentId);
+    if (!alreadyLogged) cache[idx].comments = [
       ...(cache[idx].comments || []),
       {
-        id: `c-assign-${Date.now()}`,
+        id: commentId,
         author: user.nombre,
         role: 'Administrador',
         text: assignmentNote
@@ -247,14 +254,18 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
         timestamp: assignedTime,
       },
     ];
-    saveCachedTickets(cache);
-    return res.status(200).json({ success: true, ticket: cache[idx] });
+    return cache[idx];
+    });
+    if (!assigned) {
+      return res.status(404).json({ success: false, error: 'Ticket no encontrado en el servidor.' });
+    }
+    return res.status(200).json({ success: true, ticket: assigned });
   }
 
   if (req.method === 'GET') {
     const isPowerBi = req.url?.includes('powerbi') || req.query?.format === 'powerbi';
     const exportKey = process.env.POWERBI_EXPORT_KEY?.trim();
-    const viewer = verifyBearerToken(req.headers.authorization as string | undefined);
+    const viewer = verifyActiveUser(req.headers.authorization as string | undefined);
     const powerBiKeyOk = isPowerBi && !!exportKey && String(req.query?.key || '') === exportKey;
     if (!viewer && !powerBiKeyOk) {
       // Estado público mínimo, sin datos de tickets
@@ -266,7 +277,8 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
         endpoint: '/api/webhooks/zabbix',
       });
     }
-    const current = getCachedTickets();
+    const all = await getTickets();
+    const current = viewer && !powerBiKeyOk ? visibleTickets(all, viewer) : all;
     if (isPowerBi) {
       const rows = current.map((t) => ({
         Codigo_Ticket: t.code,
@@ -315,6 +327,13 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
           payload = { rawMessage: payload };
         }
       }
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+        payload = {};
+      }
+      // Recorta campos de texto para que un payload enorme no llene el almacenamiento
+      for (const key of Object.keys(payload)) {
+        if (typeof payload[key] === 'string') payload[key] = payload[key].slice(0, MAX_FIELD_LENGTH);
+      }
 
       const eventoZabbixId = String(
         payload?.evento_zabbix_id || payload?.event_id || payload?.EVENT_ID || ''
@@ -327,7 +346,7 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
           payload?.HOST ||
           payload?.equipo ||
           payload?.target ||
-          'PC-ALUMNO-01'
+          'Host sin nombre'
       ).trim();
 
       const hostIp = String(
@@ -466,7 +485,9 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
         payload?.event_date || payload?.date || payload?.EVENT_DATE
       );
 
-      const current = getCachedTickets();
+      const rulesConfig = await loadMonitoringRules();
+      const outcome = await mutateTickets((current) => {
+      const reply = (code: number, body: any) => ({ code, body });
       const effectiveRawEvent = eventName || `Incidencia automática en ${hostName}`;
 
       const matchingIndex = current.findIndex((t) => {
@@ -490,13 +511,14 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
         return false;
       });
 
-      const rulesConfig = getMonitoringRules();
       const findRule = (id: string) => rulesConfig.rules.find((r) => r.id === id);
 
       if (estadoEvento === 'RESOLVED') {
         if (matchingIndex !== -1 && rulesConfig.autoResolverConOk) {
           const existing = current[matchingIndex];
           existing.status = 'resolved';
+          existing.resolvedAtMs = Date.now();
+          existing.resolvedBy = 'Zabbix (recuperación automática)';
           existing.estadoEvento = 'RESOLVED';
           existing.valorActual = itemValue;
           existing.comments = [
@@ -509,8 +531,7 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
               timestamp: timeSync.timeOnly,
             },
           ];
-          saveCachedTickets(current);
-          return res.status(200).json({
+          return reply(200, {
             status: 'success',
             resolved: true,
             message: `Ticket ${existing.code} actualizado a Resuelto en EduDesk`,
@@ -520,7 +541,7 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
           });
         }
 
-        return res.status(200).json({
+        return reply(200, {
           status: 'success',
           resolved: true,
           message: rulesConfig.autoResolverConOk
@@ -557,14 +578,52 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
           existing.metricsSnapshot = nextSnap;
         }
 
-        saveCachedTickets(current);
-        return res.status(200).json({
+        return reply(200, {
           status: 'success',
           deduplicated: true,
           message: `Alerta deduplicada: el ticket ${existing.code} sigue abierto para este incidente`,
           ticketId: existing.id,
           ticketCode: existing.code,
           ticket: existing,
+        });
+      }
+
+      // Flapping: la misma falla vuelve poco después de resolverse -> se reabre el ticket anterior
+      const recentlyResolved = current.find(
+        (t) =>
+          t.origen === 'AUTOMATICO' &&
+          t.status === 'resolved' &&
+          typeof t.resolvedAtMs === 'number' &&
+          Date.now() - t.resolvedAtMs <= REOPEN_WINDOW_MS &&
+          ((eventoZabbixId && String(t.eventoZabbixId || '') === eventoZabbixId) ||
+            (String(t.hostName || '').toLowerCase() === hostName.toLowerCase() &&
+              String(t.rawEventName || '').toLowerCase() === effectiveRawEvent.toLowerCase()))
+      );
+      if (recentlyResolved && rulesConfig.deduplicarAlertas) {
+        recentlyResolved.status = 'open';
+        recentlyResolved.estadoEvento = 'PROBLEM';
+        recentlyResolved.valorActual = itemValue;
+        recentlyResolved.reopenCount = (recentlyResolved.reopenCount || 0) + 1;
+        recentlyResolved.acknowledgedBy = undefined;
+        recentlyResolved.acknowledgedAt = undefined;
+        delete recentlyResolved.resolvedAtMs;
+        recentlyResolved.comments = [
+          ...(recentlyResolved.comments || []),
+          {
+            id: `c-zbx-reopen-${Date.now()}`,
+            author: 'Zabbix Webhook Controller (Vercel Serverless)',
+            role: 'Reapertura Automática',
+            text: `La falla reapareció ${recentlyResolved.reopenCount} vez/veces dentro de los 30 minutos posteriores a su resolución. Se reabre el mismo ticket en lugar de crear uno nuevo. Host: ${hostName} [${hostIp}]. Valor: ${itemValue}. Hora VMware: ${timeSync.timeOnly}.`,
+            timestamp: timeSync.timeOnly,
+          },
+        ];
+        return reply(200, {
+          status: 'success',
+          reopened: true,
+          message: `Falla recurrente: se reabrió el ticket ${recentlyResolved.code}`,
+          ticketId: recentlyResolved.id,
+          ticketCode: recentlyResolved.code,
+          ticket: recentlyResolved,
         });
       }
 
@@ -623,6 +682,8 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
         normEvent.includes('link down') ||
         normEvent.includes('interface') ||
         normEvent.includes('not available') ||
+        normEvent.includes('unavailable') ||
+        normEvent.includes('icmp') ||
         normEvent.includes('nodata') ||
         normEvent.includes('unreachable') ||
         normEvent.includes('desconexion') ||
@@ -684,7 +745,7 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
       if (matchedRuleId) {
         const activeRule = findRule(matchedRuleId);
         if (activeRule && !activeRule.habilitada) {
-          return res.status(200).json({
+          return reply(200, {
             status: 'success',
             ignoredByRule: true,
             message: `Evento recibido pero omitido porque la regla "${activeRule.nombre}" está deshabilitada por el administrador.`,
@@ -692,6 +753,50 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
         }
         if (activeRule && rulesConfig.updatedBy !== 'Sistema EduDesk') {
           computedPriority = activeRule.prioridad;
+        }
+      }
+
+      // Caída en cascada: si un switch/router ya tiene un ticket de red abierto y reciente,
+      // los equipos que quedan sin conexión detrás de él se agregan a ese ticket (una falla = un ticket)
+      const parentHost = String(payload?.equipo_padre || payload?.parent_host || '').trim().toLowerCase();
+      if (casoNumero === 1 && !isNetworkDevice(hostName, tipoDispositivo)) {
+        const parent = current.find(
+          (t) =>
+            t.origen === 'AUTOMATICO' &&
+            t.casoNumero === 1 &&
+            t.status !== 'resolved' &&
+            t.status !== 'closed' &&
+            isNetworkDevice(String(t.hostName || ''), t.tipoDispositivo) &&
+            typeof t.createdAtMs === 'number' &&
+            Date.now() - t.createdAtMs <= CASCADE_WINDOW_MS &&
+            // Solo si Zabbix indica el equipo padre o ambos están en la misma subred /24
+            ((parentHost && parentHost === String(t.hostName || '').toLowerCase()) ||
+              sameSubnet24(hostIp, t.telemetriaZabbix?.ipDispositivo))
+        );
+        if (parent) {
+          const affected: any[] = Array.isArray(parent.equiposAfectados) ? parent.equiposAfectados : [];
+          if (!affected.some((h) => String(h.host).toLowerCase() === hostName.toLowerCase())) {
+            affected.push({ host: hostName, ip: hostIp, hora: timeSync.timeOnly });
+          }
+          parent.equiposAfectados = affected;
+          parent.comments = [
+            ...(parent.comments || []),
+            {
+              id: `c-zbx-cascade-${Date.now()}`,
+              author: 'Zabbix Webhook Controller (Vercel Serverless)',
+              role: 'Correlación de Fallas',
+              text: `${hostName} [${hostIp}] perdió conexión, probablemente por la caída de ${parent.hostName}. Se agrega a este ticket (${affected.length} equipo(s) afectado(s)) en lugar de abrir uno nuevo.`,
+              timestamp: timeSync.timeOnly,
+            },
+          ];
+          return reply(200, {
+            status: 'success',
+            correlated: true,
+            message: `Falla correlacionada con el ticket ${parent.code} (${parent.hostName})`,
+            ticketId: parent.id,
+            ticketCode: parent.code,
+            ticket: parent,
+          });
         }
       }
 
@@ -759,6 +864,7 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
           ? `${ubicacion} · ${hostName} (${hostIp})`
           : `Estación Virtual (${tipoDispositivo}): ${hostName} · IP ${hostIp}`,
         createdAt: timeSync.formattedDate,
+        createdAtMs: Date.now(),
         horaIncidenciaVM: timeSync.timeOnly,
         vmTimestamp: timeSync.vmTimestamp,
         zonaHorariaVM: 'GMT-5 (UTC-5 Perú / VMware)',
@@ -799,15 +905,16 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
       };
 
       current.unshift(ticket);
-      saveCachedTickets(current);
 
-      return res.status(200).json({
+      return reply(200, {
         status: 'success',
         message: 'Ticket de incidencia creado exitosamente en EduDesk',
         ticketId: ticket.id,
         ticketCode: ticket.code,
         ticket: ticket,
       });
+      });
+      return res.status(outcome.code).json(outcome.body);
     } catch (err: any) {
       console.error('[Zabbix Webhook] Error:', err);
       return res.status(500).json({

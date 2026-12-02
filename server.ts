@@ -22,6 +22,8 @@ import {
   verifyBearerToken,
 } from './api/_auth.js';
 import { aggregateHostsFromWebhookTickets } from './api/_hosts.js';
+import manageTicketsHandler from './api/tickets/manage.js';
+import { applyRetention } from './api/_store.js';
 import { getMonitoringRules, saveMonitoringRules } from './api/_rules.js';
 
 const require = createRequire(import.meta.url);
@@ -117,7 +119,8 @@ interface StoredWebhookTicket {
   };
 }
 
-const CACHE_FILE = path.join('/tmp', 'zabbix_tickets_cache.json');
+// Mismo archivo que usa api/_store.ts sin Redis, para que el servidor local y las funciones compartan tickets
+const CACHE_FILE = path.join('/tmp', 'edudesk_store_tickets.json');
 
 function loadCachedTickets(): StoredWebhookTicket[] {
   try {
@@ -134,7 +137,7 @@ function loadCachedTickets(): StoredWebhookTicket[] {
 
 function persistCachedTickets(tickets: StoredWebhookTicket[]) {
   try {
-    fs.writeFileSync(CACHE_FILE, JSON.stringify(tickets.slice(0, 50), null, 2), 'utf-8');
+    fs.writeFileSync(CACHE_FILE, JSON.stringify(applyRetention(tickets)), 'utf-8');
   } catch (err) {
     console.warn('[Server] Error persisting cache:', err);
   }
@@ -1174,6 +1177,13 @@ app.patch('/api/tickets/:id/assign', (req, res) => {
 // ==========================================
 
 // GET /api/tickets/recent (frontend polls this to pick up real Zabbix tickets)
+// Tickets manuales y cambios de estado (mismo código que la función de Vercel)
+app.post('/api/tickets', (req, res) => manageTicketsHandler(req as any, res as any));
+app.patch('/api/tickets/:id', (req, res) => {
+  (req.query as any).id = req.params.id;
+  return manageTicketsHandler(req as any, res as any);
+});
+
 app.get('/api/tickets/recent', publicWebhookCors, (_req, res) => {
   const allTickets = loadCachedTickets();
   res.json({

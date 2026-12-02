@@ -199,6 +199,7 @@ export const TicketDetailModal: React.FC<TicketDetailModalProps> = ({
     const nextStatus: TicketStatus = shouldMoveToInProgress ? 'in_progress' : ticket.status;
     const assignedByName = currentUser?.nombre || 'Administrador';
 
+    const assignCommentId = `c-assign-${Date.now()}`;
     const updated: Ticket = {
       ...ticket,
       status: nextStatus,
@@ -210,7 +211,7 @@ export const TicketDetailModal: React.FC<TicketDetailModalProps> = ({
       comments: [
         ...ticket.comments,
         {
-          id: `c-assign-${Date.now()}`,
+          id: assignCommentId,
           author: assignedByName,
           role: 'Administrador',
           text: cleanTech
@@ -236,7 +237,7 @@ export const TicketDetailModal: React.FC<TicketDetailModalProps> = ({
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ asignadoA: cleanTech, assignmentNote: cleanNote }),
+          body: JSON.stringify({ asignadoA: cleanTech, assignmentNote: cleanNote, commentId: assignCommentId }),
         });
       } catch {
         // Ignorar si el ticket existe únicamente en el estado local
