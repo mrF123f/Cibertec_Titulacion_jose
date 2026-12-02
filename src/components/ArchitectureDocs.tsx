@@ -156,7 +156,7 @@ dotenv.config();
 export const pool = mysql.createPool({
   host: process.env.DB_HOST || 'localhost',
   user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASSWORD || 'password123',
+  password: process.env.DB_PASSWORD || '<CONTRASEÑA>',
   database: process.env.DB_NAME || 'helpdesk_minedu_db',
   port: Number(process.env.DB_PORT) || 3306,
   waitForConnections: true,
@@ -201,7 +201,7 @@ vmrun -T ws -gu docente -gp aip2026 runProgramInGuest \\
 # ==============================================================
 
 # Conectar al hipervisor ESXi central del colegio
-Connect-VIServer -Server "192.168.1.200" -User "root" -Password "SecretPass2026!"
+Connect-VIServer -Server "192.168.1.200" -User "root" -Password "<CONTRASEÑA>"
 
 # Función de diagnóstico automatizado invocada por el Help Desk
 function Test-SchoolVMCompatibility {
@@ -971,7 +971,7 @@ print(f"Ticket generado exitosamente: HTTP {resp.status_code}")`}</pre>
               <div className="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/40">
                 <div className="text-[11px] font-bold text-emerald-900 uppercase tracking-wide">Fase 3</div>
                 <div className="font-bold text-slate-900 text-sm mt-0.5">Help Desk e Integración</div>
-                <div className="text-xs text-slate-600 mt-1">Pasos 9 al 11 · Spring Boot / EduDesk, Webhook Zabbix y Prueba de concepto con ticket automático.</div>
+                <div className="text-xs text-slate-600 mt-1">Pasos 9 al 11 · EduDesk en Vercel, Webhook Zabbix y Prueba de concepto con ticket automático.</div>
               </div>
             </div>
 
@@ -1170,9 +1170,9 @@ sudo apt install -y mysql-server nginx
 # Configuración de base de datos MySQL
 sudo mysql -e "CREATE DATABASE zabbix CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;"
 sudo mysql -e "CREATE DATABASE helpdesk_minedu_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-sudo mysql -e "CREATE USER 'zabbix'@'localhost' IDENTIFIED BY 'ZabbixPass2026!';"
+sudo mysql -e "CREATE USER 'zabbix'@'localhost' IDENTIFIED BY '<CONTRASEÑA>';"
 sudo mysql -e "GRANT ALL PRIVILEGES ON zabbix.* TO 'zabbix'@'localhost';"
-sudo mysql -e "CREATE USER 'edudesk'@'localhost' IDENTIFIED BY 'EduDeskPass2026!';"
+sudo mysql -e "CREATE USER 'edudesk'@'localhost' IDENTIFIED BY '<CONTRASEÑA>';"
 sudo mysql -e "GRANT ALL PRIVILEGES ON helpdesk_minedu_db.* TO 'edudesk'@'localhost';"
 sudo mysql -e "SET GLOBAL log_bin_trust_function_creators = 1;"
 sudo mysql -e "FLUSH PRIVILEGES;"`,
@@ -1203,9 +1203,9 @@ sudo mysql -e "FLUSH PRIVILEGES;"`,
 sudo mysql
 CREATE DATABASE zabbix CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
 CREATE DATABASE helpdesk_minedu_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'zabbix'@'localhost' IDENTIFIED BY 'ZabbixPass2026!';
+CREATE USER 'zabbix'@'localhost' IDENTIFIED BY '<CONTRASEÑA>';
 GRANT ALL PRIVILEGES ON zabbix.* TO 'zabbix'@'localhost';
-CREATE USER 'edudesk'@'localhost' IDENTIFIED BY 'EduDeskPass2026!';
+CREATE USER 'edudesk'@'localhost' IDENTIFIED BY '<CONTRASEÑA>';
 GRANT ALL PRIVILEGES ON helpdesk_minedu_db.* TO 'edudesk'@'localhost';
 SET GLOBAL log_bin_trust_function_creators = 1;
 FLUSH PRIVILEGES;
@@ -1232,10 +1232,10 @@ sudo apt update
 sudo apt install -y zabbix-server-mysql zabbix-frontend-php zabbix-nginx-conf zabbix-sql-scripts zabbix-agent
 
 # Cargar esquema de base de datos inicial
-zcat /usr/share/zabbix-sql-scripts/mysql/server.sql.gz | mysql --default-character-set=utf8mb4 -uzabbix -p'ZabbixPass2026!' zabbix
+zcat /usr/share/zabbix-sql-scripts/mysql/server.sql.gz | mysql --default-character-set=utf8mb4 -uzabbix -p'<CONTRASEÑA>' zabbix
 
 # Configurar contraseña en /etc/zabbix/zabbix_server.conf
-sudo sed -i 's/# DBPassword=/DBPassword=ZabbixPass2026!/' /etc/zabbix/zabbix_server.conf
+sudo sed -i 's/# DBPassword=/DBPassword=<CONTRASEÑA>/' /etc/zabbix/zabbix_server.conf
 
 # Configurar puerto en /etc/zabbix/nginx.conf
 sudo sed -i 's/#        listen          8080;/        listen          8080;/' /etc/zabbix/nginx.conf
@@ -1272,7 +1272,7 @@ sudo dpkg -i zabbix-release_latest_7.0+ubuntu22.04_all.deb
 sudo apt update && sudo apt install -y zabbix-server-mysql zabbix-frontend-php zabbix-nginx-conf zabbix-sql-scripts zabbix-agent
 
 # 2. Carga inicial de tablas:
-zcat /usr/share/zabbix-sql-scripts/mysql/server.sql.gz | mysql --default-character-set=utf8mb4 -uzabbix -p'ZabbixPass2026!' zabbix
+zcat /usr/share/zabbix-sql-scripts/mysql/server.sql.gz | mysql --default-character-set=utf8mb4 -uzabbix -p'<CONTRASEÑA>' zabbix
 
 # 3. Arrancar servicios:
 sudo systemctl restart zabbix-server zabbix-agent nginx php8.1-fpm
@@ -1335,7 +1335,7 @@ sudo systemctl enable zabbix-server zabbix-agent nginx php8.1-fpm`}</pre>
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-slate-900 text-sm flex items-center gap-2">
                       <span className="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold">9</span>
-                      Paso 9: Preparación del entorno Java (Spring Boot) / Node y despliegue de EduDesk
+                      Paso 9: Despliegue de EduDesk (Node.js / Vercel Serverless)
                     </span>
                     <button
                       onClick={() =>
@@ -1467,7 +1467,7 @@ try {
                     <li><strong>Name:</strong> EduDesk Webhook</li>
                     <li><strong>Type:</strong> Webhook</li>
                     <li><strong>Parameters:</strong> <code className="font-mono">HostName: {`{HOST.NAME}`}</code>, <code className="font-mono">HostIP: {`{HOST.IP}`}</code>, <code className="font-mono">EventName: {`{EVENT.NAME}`}</code>, <code className="font-mono">Severity: {`{EVENT.SEVERITY}`}</code>.</li>
-                    <li><strong>Script:</strong> Pega el código JavaScript de arriba que hace POST a <code className="font-mono font-bold">http://192.168.40.10:3000/api/tickets/webhook</code>.</li>
+                    <li><strong>Script:</strong> Pega el código JavaScript de arriba que hace POST a <code className="font-mono font-bold">https://cibertec-titulacion.vercel.app/api/webhooks/zabbix</code>.</li>
                   </ul>
                   <div className="p-2.5 bg-emerald-50 rounded border border-emerald-200 text-xs text-emerald-900">
                     <strong>Acción Automática:</strong> En <em>Alerts &gt; Actions &gt; Trigger Actions</em>, crea la regla "Auto-Crear Ticket EduDesk" para que ante cualquier problema con severidad <em>High</em> o <em>Disaster</em>, Zabbix dispare este medio de alerta.

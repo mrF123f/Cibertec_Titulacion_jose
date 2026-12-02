@@ -1270,76 +1270,8 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
-// Descargar todo el código del proyecto en un archivo .ZIP directo
-app.get('/api/download-zip', (_req, res) => {
-  try {
-    res.attachment('Cibertec_Titulacion_Zabbix.zip');
-    const archive = new ZipArchive({ zlib: { level: 9 } });
-
-    archive.on('error', (err: any) => {
-      console.error('[Archiver Error]:', err);
-      res.status(500).send({ error: err.message });
-    });
-
-    archive.pipe(res);
-
-    archive.glob('**/*', {
-      cwd: __dirname,
-      ignore: ['node_modules/**', 'dist/**', '.git/**', '.vercel/**'],
-      dot: true,
-    });
-
-    archive.finalize();
-  } catch (err: any) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// Realizar Push directo a GitHub desde la aplicación
-app.post('/api/github/push', async (req, res) => {
-  try {
-    const { token, repoUrl = 'https://github.com/Jamz1986/Cibertec_Titulacion.git', commitMsg = 'feat: actualizar endpoints Zabbix webhook y Vercel serverless' } = req.body;
-
-    if (!token || !String(token).trim()) {
-      return res.status(400).json({
-        success: false,
-        error: 'Se requiere un GitHub Personal Access Token con permisos de "repo".'
-      });
-    }
-
-    const cleanToken = String(token).trim();
-    const cleanRepo = repoUrl.replace('https://github.com/', '').replace('.git', '');
-    const authUrl = `https://${cleanToken}@github.com/${cleanRepo}.git`;
-
-    console.log('[Git Push API] Starting git push to', cleanRepo);
-
-    await execPromise('git init', { cwd: __dirname });
-    await execPromise('git config user.name "Jamz1986"', { cwd: __dirname });
-    await execPromise('git config user.email "l3puma1986@gmail.com"', { cwd: __dirname });
-    await execPromise('git branch -M main', { cwd: __dirname });
-    await execPromise('git add -A', { cwd: __dirname });
-
-    try {
-      await execPromise(`git commit -m "${commitMsg.replace(/"/g, '\\"')}"`, { cwd: __dirname });
-    } catch {
-      // nothing new to commit is fine
-    }
-
-    await execPromise(`git push "${authUrl}" main --force`, { cwd: __dirname });
-
-    console.log('[Git Push API] Git push successful!');
-    return res.json({
-      success: true,
-      message: '¡Código subido exitosamente a GitHub! Vercel iniciará el despliegue automático en segundos.'
-    });
-  } catch (err: any) {
-    console.error('[Git Push API Error]:', err);
-    return res.status(500).json({
-      success: false,
-      error: err.stderr || err.message || 'Error al comunicarse con GitHub. Verifique que el Token tenga permisos "repo".'
-    });
-  }
-});
+// Endpoints /api/download-zip y /api/github/push eliminados por seguridad:
+// el ZIP incluía .env (dot: true) y el push permitía ejecución de comandos y --force sin autenticación.
 
 // ==========================================
 // 3. Vite Middleware (Dev) or Static (Prod)

@@ -746,7 +746,17 @@ export const TicketDetailModal: React.FC<TicketDetailModalProps> = ({
                           ? 'Apagón Eléctrico Masivo en Subestación (Enel/Luz del Sur)'
                           : ticket.telemetriaZabbix.probableCausa === 'CORTE_FIBRA_OPTICA_TRONCAL'
                           ? 'Corte de Enlace Troncal de Fibra Óptica (Proveedor ISP)'
-                          : 'Avería Eléctrica Local Aislada'}
+                          : ticket.telemetriaZabbix.probableCausa === 'DESCONEXION_CABLE_UTP'
+                          ? 'Desconexión física del cable UTP de la estación'
+                          : ticket.telemetriaZabbix.probableCausa === 'SATURACION_RECURSOS'
+                          ? 'Saturación de recursos (CPU / RAM) sobre el umbral'
+                          : ticket.telemetriaZabbix.probableCausa === 'SERVICIO_AGENTE_DETENIDO'
+                          ? 'Servicio Zabbix Agent 2 detenido'
+                          : ticket.telemetriaZabbix.probableCausa === 'CORTE_ENLACE_TRUNK_SWITCH'
+                          ? 'Caída de enlace troncal del switch'
+                          : ticket.telemetriaZabbix.probableCausa === 'FALLA_LOCAL_AISLADA'
+                          ? 'Avería Eléctrica Local Aislada'
+                          : 'Causa no determinada'}
                       </p>
                     </div>
                   </div>

@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import fs from 'fs';
 import path from 'path';
+import { verifyBearerToken } from '../_auth.js';
 
 const CACHE_FILE = path.join('/tmp', 'zabbix_tickets_cache.json');
 
@@ -26,6 +27,9 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).end();
   }
 
+  if (!verifyBearerToken(req.headers.authorization as string | undefined)) {
+    return res.status(401).json({ success: false, error: 'Se requiere autenticación.' });
+  }
   const tickets = getCachedTickets();
 
   return res.status(200).json({

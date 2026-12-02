@@ -118,6 +118,9 @@ export type OutageCause =
   | 'CORTE_FIBRA_OPTICA_TRONCAL' // Rotura troncal de fibra óptica de ISP
   | 'FALLA_LOCAL_AISLADA' // Breaker o llave térmica interna del colegio
   | 'CORTE_ENLACE_TRUNK_SWITCH' // Caída de puerto troncal o switch de distribución
+  | 'DESCONEXION_CABLE_UTP' // Cable UTP desconectado en la estación (Caso 1)
+  | 'SATURACION_RECURSOS' // CPU o RAM sobre el umbral (Casos 2 y 4)
+  | 'SERVICIO_AGENTE_DETENIDO' // Zabbix Agent 2 detenido (Caso 3)
   | 'DESCONEXION_INDETERMINADA';
 
 export interface ZabbixTelemetry {
