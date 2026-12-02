@@ -343,10 +343,14 @@ export default function App() {
       });
     };
 
+    let hiddenTicks = 0;
     const fetchRecentWebhookTickets = async () => {
       // 1. Fetch from local / current origin backend (/api/tickets/recent)
       try {
         if (!tokenRef.current) return;
+        // Con la pestaña oculta se consulta cada 10 s en vez de 2,5 s (la alerta sonora sigue llegando)
+        hiddenTicks = typeof document !== 'undefined' && document.hidden ? hiddenTicks + 1 : 0;
+        if (hiddenTicks % 4 !== 0 && hiddenTicks > 0) return;
         const res = await fetch('/api/tickets/recent', {
           headers: { Authorization: `Bearer ${tokenRef.current}` },
         });
@@ -386,8 +390,33 @@ export default function App() {
   const [isPhoneModalOpen, setIsPhoneModalOpen] = useState(false);
   const [phoneTargetSchool, setPhoneTargetSchool] = useState<string>('I.E. Antenor Orrego Espinoza');
 
+  // Sincroniza con el servidor para que el resto de usuarios vea el cambio.
+  // Si el servidor no responde, el cambio queda en este navegador como antes.
+  const syncTicketToServer = async (method: 'POST' | 'PATCH', url: string, body: unknown) => {
+    if (!token) return null;
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => null);
+      return res.ok && data?.success ? (data.ticket as Ticket) : null;
+    } catch {
+      return null;
+    }
+  };
+
   const handleAddNewTicket = (newTicket: Ticket) => {
     setTickets((prev) => [newTicket, ...prev]);
+    if (newTicket.origen === 'MANUAL') {
+      syncTicketToServer('POST', '/api/tickets', newTicket).then((saved) => {
+        if (saved) {
+          const merged = cleanAndEnrichTicket(saved);
+          setTickets((prev) => prev.map((t) => (t.id === newTicket.id ? merged : t)));
+        }
+      });
+    }
 
     // If it's a critical blackout / silent disconnection, alert the Network Administrator
     if (
@@ -440,8 +469,21 @@ export default function App() {
   };
 
   const handleUpdateTicket = (updated: Ticket) => {
+    const previous = tickets.find((t) => t.id === updated.id);
     setTickets((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
     setSelectedTicket(updated);
+    if (previous) {
+      const knownIds = new Set(previous.comments.map((c) => c.id));
+      const newComments = updated.comments.filter((c) => !knownIds.has(c.id));
+      const patch: Record<string, unknown> = {};
+      if (newComments.length) patch.newComments = newComments;
+      if (updated.status !== previous.status) patch.status = updated.status;
+      if (updated.priority !== previous.priority) patch.priority = updated.priority;
+      if (updated.resolutionNotes !== previous.resolutionNotes) patch.resolutionNotes = updated.resolutionNotes;
+      if (Object.keys(patch).length) {
+        syncTicketToServer('PATCH', `/api/tickets/${encodeURIComponent(updated.id)}`, patch);
+      }
+    }
   };
 
   // Automated trigger from network telemetry simulation

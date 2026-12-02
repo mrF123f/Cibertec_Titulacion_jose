@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { readJson, writeJson } from './_store.js';
 
 export type RulePriority = 'low' | 'medium' | 'high' | 'urgent';
 
@@ -90,11 +91,11 @@ export function getMonitoringRules(): MonitoringRulesConfig {
   return DEFAULT_MONITORING_RULES;
 }
 
-export function saveMonitoringRules(
+export function buildMonitoringRules(
+  current: MonitoringRulesConfig,
   input: Partial<MonitoringRulesConfig>,
   updatedBy: string
-): { success: boolean; error?: string; config?: MonitoringRulesConfig } {
-  const current = getMonitoringRules();
+): MonitoringRulesConfig {
   const allowedPriorities: RulePriority[] = ['low', 'medium', 'high', 'urgent'];
 
   const nextRules: MonitoringRuleItem[] = current.rules.map((existing) => {
@@ -160,12 +161,36 @@ export function saveMonitoringRules(
     updatedAt: `${map.year}-${map.month}-${map.day} ${map.hour}:${map.minute}:${map.second} (GMT-5)`,
     updatedBy,
   };
+  return nextConfig;
+}
 
+export function saveMonitoringRules(
+  input: Partial<MonitoringRulesConfig>,
+  updatedBy: string
+): { success: boolean; error?: string; config?: MonitoringRulesConfig } {
+  const nextConfig = buildMonitoringRules(getMonitoringRules(), input, updatedBy);
   try {
     fs.writeFileSync(RULES_FILE, JSON.stringify(nextConfig, null, 2), 'utf-8');
   } catch (err) {
     console.warn('[Monitoring Rules] Error saving rules:', err);
   }
 
+  return { success: true, config: nextConfig };
+}
+
+// Versión compartida entre funciones serverless (Redis si está configurado, /tmp si no)
+const RULES_STORE_KEY = 'monitoring_rules';
+
+export async function loadMonitoringRules(): Promise<MonitoringRulesConfig> {
+  const stored = await readJson<MonitoringRulesConfig | null>(RULES_STORE_KEY, null);
+  return stored && Array.isArray(stored.rules) ? stored : getMonitoringRules();
+}
+
+export async function persistMonitoringRules(
+  input: Partial<MonitoringRulesConfig>,
+  updatedBy: string
+): Promise<{ success: boolean; config: MonitoringRulesConfig }> {
+  const nextConfig = buildMonitoringRules(await loadMonitoringRules(), input, updatedBy);
+  await writeJson(RULES_STORE_KEY, nextConfig);
   return { success: true, config: nextConfig };
 }

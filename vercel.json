@@ -74,6 +74,14 @@
       "destination": "/api/webhooks/zabbix?format=powerbi"
     },
     {
+      "source": "/api/tickets",
+      "destination": "/api/tickets/manage"
+    },
+    {
+      "source": "/api/tickets/:id",
+      "destination": "/api/tickets/manage?id=:id"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
