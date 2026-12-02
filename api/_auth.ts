@@ -50,12 +50,23 @@ function resolveSessionSecret(): string {
     process.env.AUTH_TECNICO_PASSWORD,
     process.env.AUTH_DOCENTE_PASSWORD,
     process.env.AUTH_ALUMNO_PASSWORD,
+    // Token de Redis/KV: es secreto y es el mismo en todas las funciones del proyecto
+    process.env.KV_REST_API_TOKEN,
+    process.env.UPSTASH_REDIS_REST_TOKEN,
   ]
     .filter((v) => v && !isPlaceholder(v))
     .join('|');
 
   if (process.env.VERCEL && !envMaterial) {
-    console.error('[Auth] Configure AUTH_SESSION_SECRET en Vercel: sin él los tokens no se comparten entre funciones.');
+    console.error('[Auth] Configure AUTH_SESSION_SECRET en Vercel: sin él la sesión usa identificadores no secretos.');
+    // Respaldo estable para que las sesiones no se cierren al cambiar de función (menos seguro)
+    const fallback = [process.env.VERCEL_PROJECT_ID, process.env.VERCEL_DEPLOYMENT_ID, process.env.VERCEL_URL]
+      .filter(Boolean)
+      .join('|');
+    if (fallback) {
+      cachedSessionSecret = crypto.createHmac('sha256', 'edudesk-session-kdf-v1').update(fallback).digest('hex');
+      return cachedSessionSecret;
+    }
   }
 
   if (envMaterial) {
