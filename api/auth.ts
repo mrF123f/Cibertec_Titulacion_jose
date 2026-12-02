@@ -14,7 +14,7 @@ import {
   UserRole,
   verifyActiveUser,
 } from './_auth.js';
-import { clearHits, isRateLimited, registerHit } from './_store.js';
+import { clearHits, isRateLimited, registerHit, STORE_BACKEND } from './_store.js';
 
 const LOGIN_MAX_FAILS = 5;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
@@ -39,7 +39,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   // GET /api/auth/status
   if (req.method === 'GET' && (url.includes('/status') || action === 'status')) {
-    return res.status(200).json(getAuthStatus());
+    return res.status(200).json({ ...getAuthStatus(), storage: STORE_BACKEND });
   }
 
   // GET /api/auth/me
