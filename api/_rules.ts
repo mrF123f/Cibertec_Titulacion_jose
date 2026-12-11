@@ -73,7 +73,7 @@ export const DEFAULT_MONITORING_RULES: MonitoringRulesConfig = {
   autoResolverConOk: true,
   correlacionZonalMinCaidas: 2,
   updatedAt: 'Configuración inicial del sistema',
-  updatedBy: 'Sistema EduDesk',
+  updatedBy: 'Sistema NetAula',
 };
 
 export function getMonitoringRules(): MonitoringRulesConfig {

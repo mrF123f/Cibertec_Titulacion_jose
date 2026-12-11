@@ -29,7 +29,7 @@ El sistema integra:
                                              [Zabbix Webhook]
                                                     | (HTTP POST JSON)
                                                     ↓
-                                         [Plataforma HelpDesk EduDesk]
+                                         [Plataforma HelpDesk NetAula]
                                          - Frontend: React 19 + TypeScript + Vite
                                          - Backend/API: Node.js / Spring Boot
                                          - Base de Datos: MySQL 8.0 (InnoDB)
@@ -52,20 +52,20 @@ El sistema integra:
 - **Paso 5:** Verificación de conectividad bidireccional (Ping / ICMP) entre el Servidor Unificado y la PC Cliente.
 
 ### Fase 2: Despliegue de la Plataforma de Monitoreo
-- **Paso 6:** Instalación del motor de Base de Datos MySQL 8.0 y creación del esquema para Zabbix y EduDesk:
+- **Paso 6:** Instalación del motor de Base de Datos MySQL 8.0 y creación del esquema para Zabbix y NetAula:
   ```sql
-  CREATE DATABASE edudesk_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+  CREATE DATABASE netaula_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
   CREATE USER '<TU_USUARIO_MYSQL>'@'localhost' IDENTIFIED BY '<TU_CLAVE_MYSQL>';
-  GRANT ALL PRIVILEGES ON edudesk_db.* TO '<TU_USUARIO_MYSQL>'@'localhost';
+  GRANT ALL PRIVILEGES ON netaula_db.* TO '<TU_USUARIO_MYSQL>'@'localhost';
   FLUSH PRIVILEGES;
   ```
 - **Paso 7:** Instalación y configuración de **Zabbix Server 7.0 LTS** con interfaz web en Nginx/Apache.
 - **Paso 8:** Instalación de **Zabbix Agent** en la máquina virtual cliente para monitoreo de métricas (CPU, RAM, disco, disponibilidad del servicio).
 
 ### Fase 3: Despliegue del Help Desk e Integración
-- **Paso 9:** Despliegue de la interfaz de usuario de HelpDesk EduDesk.
+- **Paso 9:** Despliegue de la interfaz de usuario de HelpDesk NetAula.
 - **Paso 10:** Configuración del **Webhook en Zabbix**:
-  - Creación del Media Type `EduDesk-Webhook`.
+  - Creación del Media Type `NetAula-Webhook`.
   - Configuración del script de notificación que envía eventos de fallo a la API del Help Desk.
 - **Paso 11:** Prueba de concepto integral:
   - Simulación de caída del servicio de red en `PC-ALUMNO-01`.

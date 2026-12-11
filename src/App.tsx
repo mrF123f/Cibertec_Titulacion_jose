@@ -61,6 +61,7 @@ import { AssignedTicketsView } from './components/AssignedTicketsView';
 import { MonitoringRulesView } from './components/MonitoringRulesView';
 import { UserManagementView } from './components/UserManagementView';
 import { cleanAndEnrichTicket } from './utils/ticketCleaner';
+import { NetAulaLogo, NetAulaWordmark } from './components/NetAulaLogo';
 
 export default function App() {
   const { currentUser, token, logout } = useAuth();
@@ -512,7 +513,7 @@ export default function App() {
       reporterUserId: 'usr-4',
       reporterName: 'Sensor de Red Automatizado (VLAN 30)',
       reporterRole: 'Monitoreo Proactivo de Red',
-      reporterEmail: 'telemetria@edudesk.edu.pe',
+      reporterEmail: 'telemetria@netaula.edu.pe',
       classroomLab: 'Laboratorio AIP 2 (Pabellón B)',
       createdAt: formattedDate,
       slaTargetHours: 8,
@@ -676,11 +677,9 @@ export default function App() {
             {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-xs">
-              ED
-            </div>
+            <NetAulaLogo className="w-8 h-8 shrink-0" />
             <div>
-              <span className="font-bold text-slate-900 text-sm block leading-none">EduDesk TI</span>
+              <NetAulaWordmark className="text-sm block leading-none" />
               <span className="text-[10px] text-slate-500 font-medium">Mesa de Ayuda TI</span>
             </div>
           </div>
@@ -712,14 +711,12 @@ export default function App() {
         <div className="p-5 border-b border-slate-200">
           <div className="flex items-center justify-between mb-3.5">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-700 to-indigo-500 text-white flex items-center justify-center shadow-sm shadow-indigo-200 font-bold text-sm tracking-tight">
-                ED
-              </div>
+              <NetAulaLogo className="w-10 h-10 shrink-0 drop-shadow-sm" />
               <div>
-                <h1 className="text-base font-bold text-slate-900 tracking-tight leading-tight">
-                  EduDesk TI
+                <h1 className="text-lg leading-tight">
+                  <NetAulaWordmark />
                 </h1>
-                <p className="text-[11px] font-semibold text-indigo-600 leading-tight">
+                <p className="text-[11px] font-semibold text-teal-700 leading-tight">
                   Mesa de Ayuda TI
                 </p>
               </div>
@@ -1068,7 +1065,7 @@ export default function App() {
                     Falla Detectada desde VMware Zabbix
                   </h3>
                   <p className="text-xs text-red-100 mt-1">
-                    Evento recibido y procesado por el Webhook de EduDesk
+                    Evento recibido y procesado por el Webhook de NetAula
                   </p>
                 </div>
 
@@ -1871,11 +1868,14 @@ export default function App() {
         {/* Footer */}
         <footer className="mt-auto border-t border-slate-200 bg-white py-4 px-6 text-xs text-slate-500">
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-            <div>
-              Help Desk TI Automatizado & Monitoreo Proactivo de Red · Instituciones Educativas (Lima Sur)
+            <div className="flex items-center gap-2">
+              <NetAulaLogo className="w-5 h-5 shrink-0" />
+              <span>
+                <strong className="text-slate-700">NetAula</strong> · Mesa de Ayuda TI & Monitoreo Proactivo de Red · Instituciones Educativas (Lima Sur)
+              </span>
             </div>
             <div className="flex items-center gap-2">
-              <span>Proyecto de Titulación Profesional de Ingeniería</span>
+              <span>© {new Date().getFullYear()} NetAula · Proyecto de Titulación CIBERTEC</span>
             </div>
           </div>
         </footer>

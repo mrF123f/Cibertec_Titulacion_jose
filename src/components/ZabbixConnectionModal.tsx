@@ -145,7 +145,7 @@ export const ZabbixConnectionModal: React.FC<ZabbixConnectionModalProps> = ({
                 Guía de Conexión Zabbix · Servidor Ubuntu & VMware
               </h2>
               <p className="text-xs text-slate-500">
-                Paso a paso para conectar la máquina virtual de tu compañero con EduDesk
+                Paso a paso para conectar la máquina virtual de tu compañero con NetAula
               </p>
             </div>
           </div>
@@ -204,7 +204,7 @@ export const ZabbixConnectionModal: React.FC<ZabbixConnectionModalProps> = ({
               </button>
             </div>
             <p className="text-[11px] text-slate-500">
-              En Zabbix: Menú <strong>Alerts → Media types → EduDesk Webhook → Parameters</strong>. Edita el parámetro <strong>URL</strong> y reemplázalo por esta dirección.
+              En Zabbix: Menú <strong>Alerts → Media types → NetAula Webhook → Parameters</strong>. Edita el parámetro <strong>URL</strong> y reemplázalo por esta dirección.
             </p>
           </div>
 

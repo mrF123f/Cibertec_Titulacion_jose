@@ -159,7 +159,7 @@ interface WebhookLogEntry {
 
 let webhookLogs: WebhookLogEntry[] = [];
 
-// Regla de Mapeo de severity (Zabbix) -> prioridad (EduDesk):
+// Regla de Mapeo de severity (Zabbix) -> prioridad (NetAula):
 // Disaster / High -> URGENTE ('urgent')
 // Average -> ALTA ('high')
 // Warning -> MEDIA ('medium')
@@ -199,7 +199,7 @@ function handleZabbixWebhook(req: express.Request, res: express.Response) {
   if (req.method === 'GET') {
     return res.status(200).json({
       status: 'online',
-      service: 'EduDesk - Receptor Webhook Zabbix Server 7.0 LTS',
+      service: 'NetAula - Receptor Webhook Zabbix Server 7.0 LTS',
       method: 'POST',
       endpointsAceptados: ['/api/webhooks/zabbix', '/api/webhooks/zabbix/', '/api/webhook', '/webhook', '/zabbix', '/'],
       receivedCount: receivedTickets.length,
@@ -438,7 +438,7 @@ function handleZabbixWebhook(req: express.Request, res: express.Response) {
           return res.status(200).json({
             status: 'success',
             resolved: true,
-            message: `Ticket ${existing.code} actualizado a Resuelto en EduDesk`,
+            message: `Ticket ${existing.code} actualizado a Resuelto en NetAula`,
             ticketId: existing.id,
             ticketCode: existing.code,
             ticket: existing,
@@ -652,7 +652,7 @@ function handleZabbixWebhook(req: express.Request, res: express.Response) {
             message: `Evento recibido pero omitido porque la regla "${activeRule.nombre}" está deshabilitada por el administrador.`,
           });
         }
-        if (activeRule && rulesConfig.updatedBy !== 'Sistema EduDesk') {
+        if (activeRule && !['Sistema NetAula', 'Sistema EduDesk'].includes(rulesConfig.updatedBy)) {
           computedPriority = activeRule.prioridad;
         }
       }
@@ -748,7 +748,7 @@ function handleZabbixWebhook(req: express.Request, res: express.Response) {
         reporterUserId: 'usr-zabbix-webhook',
         reporterName: `Sensor de Monitoreo (${hostName})`,
         reporterRole: 'Telemetría Proactiva de Red',
-        reporterEmail: 'telemetria@edudesk.edu.pe',
+        reporterEmail: 'telemetria@netaula.edu.pe',
         classroomLab: ubicacion
           ? `${ubicacion} · ${hostName} (${hostIp})`
           : `Estación Virtual (${tipoDispositivo}): ${hostName} · IP ${hostIp}`,
@@ -814,7 +814,7 @@ function handleZabbixWebhook(req: express.Request, res: express.Response) {
 
       return res.status(200).json({
         status: 'success',
-        message: 'Ticket de incidencia creado exitosamente en EduDesk',
+        message: 'Ticket de incidencia creado exitosamente en NetAula',
         ticketId: newTicket.id,
         ticketCode: newTicket.code,
         ticket: newTicket,
@@ -1267,7 +1267,7 @@ app.get('/api/export/powerbi.csv', (_req, res) => {
   ];
   res.header('Access-Control-Allow-Origin', '*');
   res.header('Content-Type', 'text/csv; charset=utf-8');
-  res.header('Content-Disposition', 'attachment; filename="EduDesk_Fallas_Distrito_PowerBI.csv"');
+  res.header('Content-Disposition', 'attachment; filename="NetAula_Fallas_Distrito_PowerBI.csv"');
   res.send('\uFEFF' + csvLines.join('\r\n'));
 });
 
@@ -1310,7 +1310,7 @@ async function setupServer() {
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`=======================================================`);
-    console.log(`EduDesk Full-Stack Server active on http://0.0.0.0:${PORT}`);
+    console.log(`NetAula Full-Stack Server active on http://0.0.0.0:${PORT}`);
     console.log(`Zabbix Webhook POST Endpoint: http://0.0.0.0:${PORT}/api/webhooks/zabbix`);
     console.log(`=======================================================`);
   });
@@ -1382,7 +1382,7 @@ async function setupServer() {
                 tipoFalla: tipo,
                 casoNumero: casoNum,
                 casoNombre: casoNom,
-                reporterEmail: 'telemetria@edudesk.edu.pe',
+                reporterEmail: 'telemetria@netaula.edu.pe',
                 horaIncidenciaVM: vt.horaIncidenciaVM || '10:00:00 (GMT-5)',
                 vmTimestamp: vt.vmTimestamp || `${vt.createdAt || '2026-11-20 10:00:00'} (GMT-5 / UTC-5)`,
                 zonaHorariaVM: 'GMT-5 (UTC-5 Perú / VMware)',

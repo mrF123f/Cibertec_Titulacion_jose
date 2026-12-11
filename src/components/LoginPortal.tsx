@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { NetAulaLogo, NetAulaWordmark } from './NetAulaLogo';
 import { UserRole } from '../types/helpdesk';
 import {
   Server,
@@ -61,19 +62,15 @@ export const LoginPortal: React.FC = () => {
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-indigo-500 selection:text-white relative overflow-hidden">
       {/* Decorative Grid & Glow Background */}
       <div className="absolute inset-0 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:24px_24px] opacity-40 pointer-events-none" />
-      <div className="absolute top-0 right-1/4 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute top-0 right-1/4 w-96 h-96 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-0 left-1/4 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl pointer-events-none" />
 
       {/* Official Institutional Top Bar */}
       <header className="relative z-10 border-b border-slate-800/80 bg-slate-900/60 backdrop-blur-md px-6 py-3.5 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 border-r border-slate-700/60 pr-4">
-            <span className="w-3 h-3 rounded-full bg-red-600" />
-            <span className="w-3 h-3 rounded-full bg-white" />
-            <span className="w-3 h-3 rounded-full bg-red-600" />
-            <span className="text-xs font-bold text-slate-300 tracking-wider ml-1">
-              MINEDU · DRELM
-            </span>
+          <div className="flex items-center gap-2.5 border-r border-slate-700/60 pr-4">
+            <NetAulaLogo className="w-8 h-8 shrink-0" />
+            <NetAulaWordmark dark className="text-lg leading-none" />
           </div>
           <div>
             <span className="text-xs font-semibold text-slate-400">
@@ -102,7 +99,17 @@ export const LoginPortal: React.FC = () => {
                 <span>IEST Privado CIBERTEC · Diplomado de Titulación 2026</span>
               </div>
 
-              <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-white leading-tight">
+              <div className="flex items-center gap-4 pt-1">
+                <NetAulaLogo className="w-16 h-16 md:w-20 md:h-20 shrink-0 drop-shadow-[0_8px_24px_rgba(20,184,166,0.35)]" />
+                <div>
+                  <NetAulaWordmark dark className="text-4xl md:text-5xl block leading-none" />
+                  <p className="text-xs md:text-sm text-teal-200/80 font-medium mt-2">
+                    La red de tu aula, siempre en línea
+                  </p>
+                </div>
+              </div>
+
+              <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white leading-tight">
                 Plataforma de Monitoreo de Red, Gestión Predictiva y Automatizada de Incidencias
               </h1>
 
@@ -145,7 +152,7 @@ export const LoginPortal: React.FC = () => {
             <div className="bg-slate-900/90 border border-slate-800 rounded-2xl shadow-2xl p-6 md:p-7 backdrop-blur-xl relative space-y-5">
               {/* Box Header */}
               <div className="flex items-center gap-3 pb-4 border-b border-slate-800">
-                <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-white shadow-md shadow-indigo-600/30 shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-600 to-indigo-700 flex items-center justify-center font-bold text-white shadow-md shadow-teal-600/30 shrink-0">
                   {authMode === 'register' ? (
                     <UserPlus className="w-5 h-5" />
                   ) : (
@@ -156,7 +163,7 @@ export const LoginPortal: React.FC = () => {
                   <h2 className="text-base font-bold text-white">
                     {authMode === 'register'
                       ? 'Crear Perfil / Cuenta'
-                      : 'Acceso al Sistema de Mesa de Ayuda'}
+                      : 'Acceso a NetAula'}
                   </h2>
                   <p className="text-xs text-slate-400">
                     {authMode === 'register'
@@ -246,7 +253,7 @@ export const LoginPortal: React.FC = () => {
                         type="text"
                         value={identifier}
                         onChange={(e) => setIdentifier(e.target.value)}
-                        placeholder="usuario@edudesk.edu.pe"
+                        placeholder="usuario@netaula.edu.pe"
                         className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-hidden transition-colors"
                         required
                       />
@@ -287,7 +294,7 @@ export const LoginPortal: React.FC = () => {
                     className={`w-full py-3 px-4 rounded-xl ${
                       authMode === 'register'
                         ? 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-600/30'
-                        : 'bg-indigo-600 hover:bg-indigo-500 shadow-indigo-600/30'
+                        : 'bg-gradient-to-r from-teal-600 to-indigo-600 hover:from-teal-500 hover:to-indigo-500 shadow-teal-600/30'
                     } disabled:opacity-60 text-white font-semibold text-xs transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer mt-2`}
                   >
                     {isSubmitting ? (
@@ -300,7 +307,7 @@ export const LoginPortal: React.FC = () => {
                         <span>
                           {authMode === 'register'
                             ? 'Crear Cuenta e Ingresar'
-                            : 'Iniciar Sesión en EduDesk'}
+                            : 'Iniciar Sesión en NetAula'}
                         </span>
                         <ArrowRight className="w-4 h-4" />
                       </>
@@ -325,7 +332,7 @@ export const LoginPortal: React.FC = () => {
       <footer className="relative z-10 border-t border-slate-800/80 bg-slate-950 py-4 px-6 text-center text-xs text-slate-500">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>
-            Instituto Superior Tecnológico Privado CIBERTEC · Diplomado de Titulación
+            NetAula · Instituto Superior Tecnológico Privado CIBERTEC · Diplomado de Titulación
           </span>
           <span className="font-mono text-[11px] text-slate-400">
             Asesor: Huapaya Vasquez Juan Alberto · Lima, 2026

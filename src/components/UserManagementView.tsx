@@ -994,7 +994,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                     type="email"
                     value={createForm.email}
                     onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
-                    placeholder="usuario@edudesk.edu.pe"
+                    placeholder="usuario@netaula.edu.pe"
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 text-slate-900"
                   />
                 </div>

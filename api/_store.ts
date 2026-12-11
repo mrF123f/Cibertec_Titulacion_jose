@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 
 /**
- * Almacenamiento compartido de EduDesk.
+ * Almacenamiento compartido de NetAula.
  *
  * - Si existen las variables de Upstash Redis / Vercel KV (KV_REST_API_URL + KV_REST_API_TOKEN
  *   o UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN), los datos se guardan ahí y TODAS las
