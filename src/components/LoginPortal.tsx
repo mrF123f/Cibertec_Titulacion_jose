@@ -12,7 +12,6 @@ const MIN_PASS_ADMIN_SETUP = 6; // claimInitialAdmin
 
 const ROLE_OPTIONS: { value: UserRole; title: string; hint: string }[] = [
   { value: 'DOCENTE', title: 'Docente', hint: 'Reporto fallas de mi aula' },
-  { value: 'ALUMNO', title: 'Alumno', hint: 'Reporto fallas de mi equipo' },
 ];
 
 const STEPS = [
@@ -163,7 +162,7 @@ export const LoginPortal: React.FC = () => {
 
           <dl className="grid grid-cols-1 sm:grid-cols-3 gap-px rounded-xl overflow-hidden border border-slate-200 bg-slate-200 text-[13px]">
             <div className="bg-white px-4 py-3">
-              <dt className="text-slate-500 text-xs">Docentes y alumnos</dt>
+              <dt className="text-slate-500 text-xs">Docentes</dt>
               <dd className="font-semibold text-slate-800">Reportan una falla en segundos</dd>
             </div>
             <div className="bg-white px-4 py-3">
@@ -195,7 +194,7 @@ export const LoginPortal: React.FC = () => {
             </h2>
             <p className="mt-1 text-sm text-slate-500">
               {isRegister
-                ? 'Para reportar fallas y seguir tus tickets.'
+                ? 'Para reportar fallas de tu aula y seguir tus tickets.'
                 : 'Con tu usuario o correo institucional.'}
             </p>
 
@@ -217,10 +216,17 @@ export const LoginPortal: React.FC = () => {
                   </div>
                 )}
 
-                {isRegister && (
+                {isRegister && !needsSetup && (
+                  <p className="rounded-lg bg-teal-50 border border-teal-100 px-3 py-2.5 text-xs leading-relaxed text-teal-900">
+                    Esta cuenta será de <strong>docente</strong>. Las cuentas del personal de TI las crea el
+                    administrador.
+                  </p>
+                )}
+
+                {isRegister && needsSetup && (
                   <fieldset>
                     <legend className="mb-2 text-sm font-semibold text-slate-800">Soy</legend>
-                    <div className={`grid gap-2 ${roleOptions.length > 2 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2'}`}>
+                    <div className={`grid gap-2 grid-cols-2`}>
                       {roleOptions.map((r) => {
                         const active = selectedRole === r.value;
                         return (
@@ -246,9 +252,6 @@ export const LoginPortal: React.FC = () => {
                         );
                       })}
                     </div>
-                    <p className="mt-2 text-xs text-slate-500">
-                      Las cuentas de técnico las crea el administrador.
-                    </p>
                   </fieldset>
                 )}
 
@@ -352,7 +355,7 @@ export const LoginPortal: React.FC = () => {
 
                 {!isRegister && (
                   <p className="text-center text-sm text-slate-600">
-                    ¿Eres docente o alumno y no tienes cuenta?{' '}
+                    ¿Eres docente y no tienes cuenta?{' '}
                     <button
                       type="button"
                       onClick={() => switchMode('register')}
@@ -367,8 +370,8 @@ export const LoginPortal: React.FC = () => {
           </div>
 
           <p className="mt-4 px-2 text-center text-xs leading-relaxed text-slate-500">
-            Cada perfil ve solo lo que necesita: docentes y alumnos reportan, técnicos atienden y el
-            administrador gestiona usuarios y reglas.
+            Solo para docentes y personal de TI. Cada perfil ve lo que necesita: el docente reporta, el
+            técnico atiende y el administrador gestiona usuarios y reglas.
           </p>
         </section>
       </main>

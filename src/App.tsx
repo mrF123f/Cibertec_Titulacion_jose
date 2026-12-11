@@ -1411,7 +1411,7 @@ export default function App() {
                       className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-medium cursor-pointer"
                     >
                       <option value="all">Todos los orígenes</option>
-                      <option value="MANUAL">Manual (Docente / Alumno)</option>
+                      <option value="MANUAL">Manual (Docente)</option>
                       <option value="AUTOMATICO">Automático (Telemetría de Red)</option>
                     </select>
                   </div>
