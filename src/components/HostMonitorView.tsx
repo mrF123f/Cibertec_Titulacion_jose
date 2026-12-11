@@ -250,7 +250,7 @@ export const HostMonitorView: React.FC<HostMonitorViewProps> = ({ token, onSelec
             No hay equipos reportados por el webhook aún
           </h3>
           <p className="text-xs text-slate-500 max-w-md mx-auto">
-            Cuando Zabbix envíe eventos reales al webhook de EduDesk, cada equipo aparecerá aquí automáticamente con su estado, última lectura y métricas enviadas.
+            Cuando Zabbix envíe eventos reales al webhook de NetAula, cada equipo aparecerá aquí automáticamente con su estado, última lectura y métricas enviadas.
           </p>
         </div>
       ) : (

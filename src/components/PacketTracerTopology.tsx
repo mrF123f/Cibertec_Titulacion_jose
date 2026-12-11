@@ -190,7 +190,7 @@ network:
 
 # Puertos Zabbix & Servicios:
 # - Zabbix Server Trapper: 10051/TCP
-# - Webhook EduDesk API: 8080/TCP
+# - Webhook NetAula API: 8080/TCP
 # - MySQL Database: 3306/TCP`,
     },
     'pc-tecnico': {

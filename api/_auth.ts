@@ -245,7 +245,7 @@ function loadEnvAccounts(): StoredAccount[] {
       if (Array.isArray(parsed)) {
         parsed.forEach((item: any, idx: number) => {
           const username = String(item?.username || item?.user || '').trim();
-          const email = String(item?.email || `${username}@edudesk.edu.pe`).trim();
+          const email = String(item?.email || `${username}@netaula.edu.pe`).trim();
           const password = String(item?.password || '');
           const rol = (['ADMIN', 'TECNICO', 'DOCENTE', 'ALUMNO'].includes(String(item?.rol).toUpperCase())
             ? String(item.rol).toUpperCase()
@@ -294,7 +294,7 @@ function loadEnvAccounts(): StoredAccount[] {
         ? String(process.env[cfg.emailKey]).trim()
         : username.includes('@')
         ? username
-        : `${username}@edudesk.edu.pe`;
+        : `${username}@netaula.edu.pe`;
       const nombre = !isPlaceholder(process.env[cfg.nameKey])
         ? String(process.env[cfg.nameKey]).trim()
         : username;
@@ -490,7 +490,7 @@ export function createUserByAdmin(input: {
 
   const email =
     String(input.email || '').trim() ||
-    (username.includes('@') ? username : `${username}@edudesk.edu.pe`);
+    (username.includes('@') ? username : `${username}@netaula.edu.pe`);
   const nombre = String(input.nombre || '').trim() || username;
   const telefono = String(input.telefono || '').trim() || undefined;
 
@@ -724,7 +724,7 @@ export function claimInitialAdmin(input: {
     return { success: false, error: 'La contraseña debe tener al menos 6 caracteres.' };
   }
 
-  const email = String(input.email || '').trim() || (username.includes('@') ? username : `${username}@edudesk.edu.pe`);
+  const email = String(input.email || '').trim() || (username.includes('@') ? username : `${username}@netaula.edu.pe`);
   const nombre = String(input.nombre || '').trim() || username;
   const meta = defaultRoleMeta('ADMIN');
   const { salt, hash } = hashPassword(password);
@@ -787,7 +787,7 @@ export function registerSelfServiceUser(input: {
     };
   }
 
-  const email = username.includes('@') ? username : `${username}@edudesk.edu.pe`;
+  const email = username.includes('@') ? username : `${username}@netaula.edu.pe`;
   const exists = accounts.some(
     (a) =>
       a.username.toLowerCase() === username.toLowerCase() ||

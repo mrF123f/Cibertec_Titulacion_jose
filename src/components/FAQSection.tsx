@@ -33,14 +33,14 @@ const FAQ_ITEMS: FAQItem[] = [
     id: 'faq-1',
     category: 'zabbix',
     categoryLabel: 'Monitoreo Zabbix',
-    question: '¿Cómo se generan automáticamente los tickets de incidentes en EduDesk?',
+    question: '¿Cómo se generan automáticamente los tickets de incidentes en NetAula?',
     answer:
-      'El sistema implementa una integración orientada a eventos (Event-Driven) entre Zabbix Server 7.0 LTS y la API REST de EduDesk. Cuando un agente Zabbix instalado en una computadora de laboratorio (por ejemplo, PC-ALUMNO-01 en la IP 192.168.30.101) detecta que una métrica supera el umbral crítico (como CPU > 95% o pérdida de conectividad), Zabbix ejecuta un tipo de medio Webhook.',
+      'El sistema implementa una integración orientada a eventos (Event-Driven) entre Zabbix Server 7.0 LTS y la API REST de NetAula. Cuando un agente Zabbix instalado en una computadora de laboratorio (por ejemplo, PC-ALUMNO-01 en la IP 192.168.30.101) detecta que una métrica supera el umbral crítico (como CPU > 95% o pérdida de conectividad), Zabbix ejecuta un tipo de medio Webhook.',
     details: [
       'El agente recopila la telemetría cada 1 a 30 segundos.',
       'Si se produce la condición de disparo (Trigger), Zabbix arma un objeto JSON con los metadatos del host.',
       'El script envía una petición HTTP POST al endpoint /api/webhooks/zabbix.',
-      'EduDesk procesa el JSON, clasifica la criticidad y genera el ticket de soporte automáticamente sin requerir acción humana.',
+      'NetAula procesa el JSON, clasifica la criticidad y genera el ticket de soporte automáticamente sin requerir acción humana.',
     ],
   },
   {
@@ -106,7 +106,7 @@ const FAQ_ITEMS: FAQItem[] = [
     categoryLabel: 'Acuerdos SLA',
     question: '¿Cómo diferencia el sistema una falla aislada de un apagón masivo?',
     answer:
-      'El motor de correlación de EduDesk analiza los eventos simultáneos de telemetría. Si solo falla una dirección IP (192.168.30.101), se categoriza como "FALLA_LOCAL_AISLADA". Si se detecta la pérdida de señal de telecomunicaciones en múltiples nodos de una misma zona o una trampa Last Gasp (0 VAC), el sistema activa el protocolo de "ALERTA CRÍTICA · INTERRUPCIÓN GENERAL DE RED" y habilita la consola de llamada telefónica de contingencia.',
+      'El motor de correlación de NetAula analiza los eventos simultáneos de telemetría. Si solo falla una dirección IP (192.168.30.101), se categoriza como "FALLA_LOCAL_AISLADA". Si se detecta la pérdida de señal de telecomunicaciones en múltiples nodos de una misma zona o una trampa Last Gasp (0 VAC), el sistema activa el protocolo de "ALERTA CRÍTICA · INTERRUPCIÓN GENERAL DE RED" y habilita la consola de llamada telefónica de contingencia.',
   },
   {
     id: 'faq-7',
@@ -114,7 +114,7 @@ const FAQ_ITEMS: FAQItem[] = [
     categoryLabel: 'Operación del Sistema',
     question: '¿Quiénes pueden visualizar, gestionar y cerrar los tickets de soporte?',
     answer:
-      'EduDesk implementa control de acceso basado en roles (RBAC):',
+      'NetAula implementa control de acceso basado en roles (RBAC):',
     details: [
       'Docentes y Alumnos (Usuario General): Pueden crear solicitudes manuales, ver el estado de sus propios reportes y consultar guías SLA.',
       'Técnicos de Soporte TI: Tienen acceso a la lista global de incidentes, pueden actualizar el estado (Abierto → En Progreso → Resuelto) y agregar notas técnicas de diagnóstico.',
@@ -179,7 +179,7 @@ export const FAQSection: React.FC = () => {
             <span className="text-xs text-indigo-200">Soporte Técnico Escolar</span>
           </div>
           <h1 className="text-xl font-bold text-white tracking-tight">
-            Preguntas Frecuentes sobre EduDesk & Monitoreo Proactivo
+            Preguntas Frecuentes sobre NetAula & Monitoreo Proactivo
           </h1>
           <p className="text-xs text-slate-300 max-w-3xl leading-relaxed">
             Consulte las respuestas a las interrogantes más frecuentes sobre el flujo automatizado de alertas Zabbix, simulación en máquinas virtuales VMware, cumplimiento de SLA y triaje de incidencias en instituciones educativas.

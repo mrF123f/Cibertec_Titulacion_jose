@@ -360,7 +360,7 @@ export const DistrictFailureDashboard: React.FC<DistrictFailureDashboardProps> =
       ),
     ];
     const stamp = new Date().toISOString().slice(0, 10);
-    triggerDownload('\uFEFF' + csvRows.join('\r\n'), `EduDesk_Fallas_Distrito_PowerBI_${stamp}.csv`, 'text/csv;charset=utf-8;');
+    triggerDownload('\uFEFF' + csvRows.join('\r\n'), `NetAula_Fallas_Distrito_PowerBI_${stamp}.csv`, 'text/csv;charset=utf-8;');
     notifyExport(`CSV exportado (${records.length} registros) listo para Power BI`);
   };
 
@@ -401,7 +401,7 @@ export const DistrictFailureDashboard: React.FC<DistrictFailureDashboardProps> =
     const stamp = new Date().toISOString().slice(0, 10);
     triggerDownload(
       '\uFEFF' + [headers.join(','), ...rows].join('\r\n'),
-      `EduDesk_Matriz_Distritos_PowerBI_${stamp}.csv`,
+      `NetAula_Matriz_Distritos_PowerBI_${stamp}.csv`,
       'text/csv;charset=utf-8;'
     );
     notifyExport('Matriz resumen de los 7 distritos exportada (CSV)');
@@ -412,7 +412,7 @@ export const DistrictFailureDashboard: React.FC<DistrictFailureDashboardProps> =
     const stamp = new Date().toISOString().slice(0, 10);
     triggerDownload(
       JSON.stringify(records, null, 2),
-      `EduDesk_Fallas_Distrito_PowerBI_${stamp}.json`,
+      `NetAula_Fallas_Distrito_PowerBI_${stamp}.json`,
       'application/json;charset=utf-8;'
     );
     notifyExport(`JSON plano exportado (${records.length} registros) para Power BI`);
@@ -437,7 +437,7 @@ export const DistrictFailureDashboard: React.FC<DistrictFailureDashboardProps> =
     };
     triggerDownload(
       JSON.stringify(pbidsPayload, null, 2),
-      'EduDesk_Fallas_Distrito.pbids',
+      'NetAula_Fallas_Distrito.pbids',
       'application/json;charset=utf-8;'
     );
     notifyExport('Archivo .PBIDS generado para abrir directamente en Power BI Desktop');

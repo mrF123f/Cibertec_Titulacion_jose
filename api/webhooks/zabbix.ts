@@ -43,14 +43,15 @@ function visibleTickets(tickets: any[], user: { id: string; email: string; rol: 
   );
 }
 
-// Secreto compartido con el Media Type de Zabbix (header X-EduDesk-Token)
+// Secreto compartido con el Media Type de Zabbix (header X-NetAula-Token;
+// se sigue aceptando X-EduDesk-Token para no romper Zabbix ya configurado)
 function isWebhookAuthorized(req: VercelRequest): boolean {
   const expected = process.env.ZABBIX_WEBHOOK_SECRET?.trim();
   if (!expected) {
     console.warn('[Zabbix Webhook] ZABBIX_WEBHOOK_SECRET no configurado: webhook abierto.');
     return true;
   }
-  const got = String(req.headers['x-edudesk-token'] || '').trim();
+  const got = String(req.headers['x-netaula-token'] || req.headers['x-edudesk-token'] || '').trim();
   return got.length === expected.length && got === expected;
 }
 
@@ -79,7 +80,7 @@ function setPublicWebhookCors(res: VercelResponse) {
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,POST');
   res.setHeader(
     'Access-Control-Allow-Headers',
-    'Authorization, X-EduDesk-Token, X-Requested-With, Accept, Content-Length, Content-Type'
+    'Authorization, X-NetAula-Token, X-EduDesk-Token, X-Requested-With, Accept, Content-Length, Content-Type'
   );
 }
 
@@ -272,7 +273,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(200).json({
         success: true,
         status: 'online',
-        service: 'EduDesk Zabbix Webhook API (Vercel Serverless)',
+        service: 'NetAula Zabbix Webhook API (Vercel Serverless)',
         method: 'POST',
         endpoint: '/api/webhooks/zabbix',
       });
@@ -303,7 +304,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({
       success: true,
       status: 'online',
-      service: 'EduDesk Zabbix Webhook API (Vercel Serverless)',
+      service: 'NetAula Zabbix Webhook API (Vercel Serverless)',
       method: 'POST',
       endpoint: '/api/webhooks/zabbix',
       acceptedFormats: ['application/json', 'application/x-www-form-urlencoded', 'text/plain'],
@@ -534,7 +535,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           return reply(200, {
             status: 'success',
             resolved: true,
-            message: `Ticket ${existing.code} actualizado a Resuelto en EduDesk`,
+            message: `Ticket ${existing.code} actualizado a Resuelto en NetAula`,
             ticketId: existing.id,
             ticketCode: existing.code,
             ticket: existing,
@@ -751,7 +752,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             message: `Evento recibido pero omitido porque la regla "${activeRule.nombre}" está deshabilitada por el administrador.`,
           });
         }
-        if (activeRule && rulesConfig.updatedBy !== 'Sistema EduDesk') {
+        if (activeRule && !['Sistema NetAula', 'Sistema EduDesk'].includes(rulesConfig.updatedBy)) {
           computedPriority = activeRule.prioridad;
         }
       }
@@ -859,7 +860,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         reporterUserId: 'usr-zabbix-webhook',
         reporterName: `Sensor de Monitoreo (${hostName})`,
         reporterRole: 'Telemetría Proactiva de Red',
-        reporterEmail: 'telemetria@edudesk.edu.pe',
+        reporterEmail: 'telemetria@netaula.edu.pe',
         classroomLab: ubicacion
           ? `${ubicacion} · ${hostName} (${hostIp})`
           : `Estación Virtual (${tipoDispositivo}): ${hostName} · IP ${hostIp}`,
@@ -908,7 +909,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       return reply(200, {
         status: 'success',
-        message: 'Ticket de incidencia creado exitosamente en EduDesk',
+        message: 'Ticket de incidencia creado exitosamente en NetAula',
         ticketId: ticket.id,
         ticketCode: ticket.code,
         ticket: ticket,

@@ -201,9 +201,9 @@ export function cleanAndEnrichTicket(rawTicket: any): Ticket {
 
   // 6. Clean institutional references
   const cleanUgel = 'Mesa de Ayuda';
-  const cleanEmail = (rawTicket.reporterEmail || 'telemetria@edudesk.edu.pe').replace(
+  const cleanEmail = (rawTicket.reporterEmail || 'telemetria@netaula.edu.pe').replace(
     /@ugel07\.(gob|edu)\.pe/g,
-    '@edudesk.edu.pe'
+    '@netaula.edu.pe'
   );
   const cleanSchool = (rawTicket.schoolName || 'I.E. Antenor Orrego Espinoza').replace(
     /UGEL\s*07/gi,

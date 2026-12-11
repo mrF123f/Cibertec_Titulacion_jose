@@ -940,7 +940,7 @@ print(f"Ticket generado exitosamente: HTTP {resp.status_code}")`}</pre>
                   Hoja de Ruta de Implementación en VMware Workstation / ESXi
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5 max-w-2xl">
-                  Guía técnica integral estructurada en 3 fases y 11 pasos operativos con comandos exactos, configuraciones de red Netplan, scripts de base de datos MySQL, Zabbix Server y el webhook hacia EduDesk.
+                  Guía técnica integral estructurada en 3 fases y 11 pasos operativos con comandos exactos, configuraciones de red Netplan, scripts de base de datos MySQL, Zabbix Server y el webhook hacia NetAula.
                 </p>
               </div>
 
@@ -971,7 +971,7 @@ print(f"Ticket generado exitosamente: HTTP {resp.status_code}")`}</pre>
               <div className="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/40">
                 <div className="text-[11px] font-bold text-emerald-900 uppercase tracking-wide">Fase 3</div>
                 <div className="font-bold text-slate-900 text-sm mt-0.5">Help Desk e Integración</div>
-                <div className="text-xs text-slate-600 mt-1">Pasos 9 al 11 · EduDesk en Vercel, Webhook Zabbix y Prueba de concepto con ticket automático.</div>
+                <div className="text-xs text-slate-600 mt-1">Pasos 9 al 11 · NetAula en Vercel, Webhook Zabbix y Prueba de concepto con ticket automático.</div>
               </div>
             </div>
 
@@ -1023,7 +1023,7 @@ print(f"Ticket generado exitosamente: HTTP {resp.status_code}")`}</pre>
                   <ul className="list-disc pl-5 text-xs text-slate-600 space-y-1">
                     <li>Idioma: Español o English.</li>
                     <li>Particionado de almacenamiento: Usar disco completo guiado con <strong>LVM (Logical Volume Manager)</strong> para facilitar ampliaciones.</li>
-                    <li>Perfil de usuario: Servidor: <code className="font-mono text-indigo-700">srv-edudesk-noc</code> | Usuario: <code className="font-mono text-indigo-700">soporte</code> | Contraseña: tu clave de administración.</li>
+                    <li>Perfil de usuario: Servidor: <code className="font-mono text-indigo-700">srv-netaula-noc</code> | Usuario: <code className="font-mono text-indigo-700">soporte</code> | Contraseña: tu clave de administración.</li>
                     <li>Paquetes de software: Activar únicamente <strong>Install OpenSSH Server</strong> para administración remota vía SSH o PowerShell.</li>
                   </ul>
                 </div>
@@ -1172,8 +1172,8 @@ sudo mysql -e "CREATE DATABASE zabbix CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
 sudo mysql -e "CREATE DATABASE helpdesk_minedu_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 sudo mysql -e "CREATE USER 'zabbix'@'localhost' IDENTIFIED BY '<CONTRASEÑA>';"
 sudo mysql -e "GRANT ALL PRIVILEGES ON zabbix.* TO 'zabbix'@'localhost';"
-sudo mysql -e "CREATE USER 'edudesk'@'localhost' IDENTIFIED BY '<CONTRASEÑA>';"
-sudo mysql -e "GRANT ALL PRIVILEGES ON helpdesk_minedu_db.* TO 'edudesk'@'localhost';"
+sudo mysql -e "CREATE USER 'netaula'@'localhost' IDENTIFIED BY '<CONTRASEÑA>';"
+sudo mysql -e "GRANT ALL PRIVILEGES ON helpdesk_minedu_db.* TO 'netaula'@'localhost';"
 sudo mysql -e "SET GLOBAL log_bin_trust_function_creators = 1;"
 sudo mysql -e "FLUSH PRIVILEGES;"`,
                           'paso6-mysql'
@@ -1195,7 +1195,7 @@ sudo mysql -e "FLUSH PRIVILEGES;"`,
                     </button>
                   </div>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Ejecuta en la terminal de Ubuntu Server (192.168.40.10) para aprovisionar MySQL 8.0 y crear las bases de datos para Zabbix y EduDesk:
+                    Ejecuta en la terminal de Ubuntu Server (192.168.40.10) para aprovisionar MySQL 8.0 y crear las bases de datos para Zabbix y NetAula:
                   </p>
                   <div className="p-3 bg-slate-950 rounded-lg text-emerald-400 font-mono text-[11px] leading-relaxed overflow-x-auto">
                     <pre>{`sudo apt update && sudo apt install -y mysql-server nginx
@@ -1205,8 +1205,8 @@ CREATE DATABASE zabbix CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
 CREATE DATABASE helpdesk_minedu_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER 'zabbix'@'localhost' IDENTIFIED BY '<CONTRASEÑA>';
 GRANT ALL PRIVILEGES ON zabbix.* TO 'zabbix'@'localhost';
-CREATE USER 'edudesk'@'localhost' IDENTIFIED BY '<CONTRASEÑA>';
-GRANT ALL PRIVILEGES ON helpdesk_minedu_db.* TO 'edudesk'@'localhost';
+CREATE USER 'netaula'@'localhost' IDENTIFIED BY '<CONTRASEÑA>';
+GRANT ALL PRIVILEGES ON helpdesk_minedu_db.* TO 'netaula'@'localhost';
 SET GLOBAL log_bin_trust_function_creators = 1;
 FLUSH PRIVILEGES;
 EXIT;`}</pre>
@@ -1335,7 +1335,7 @@ sudo systemctl enable zabbix-server zabbix-agent nginx php8.1-fpm`}</pre>
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-slate-900 text-sm flex items-center gap-2">
                       <span className="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold">9</span>
-                      Paso 9: Despliegue de EduDesk (Node.js / Vercel Serverless)
+                      Paso 9: Despliegue de NetAula (Node.js / Vercel Serverless)
                     </span>
                     <button
                       onClick={() =>
@@ -1344,24 +1344,24 @@ sudo systemctl enable zabbix-server zabbix-agent nginx php8.1-fpm`}</pre>
 sudo apt update
 sudo apt install -y openjdk-17-jdk git curl
 
-# Clonar o copiar el proyecto EduDesk
+# Clonar o copiar el proyecto NetAula
 cd /opt
-sudo git clone https://github.com/tu-usuario/edudesk-helpdesk.git /opt/edudesk
-cd /opt/edudesk
+sudo git clone https://github.com/tu-usuario/netaula-helpdesk.git /opt/netaula
+cd /opt/netaula
 
 # Compilar con Maven o Gradle
 ./mvnw clean package -DskipTests
 
 # Crear servicio systemd para arranque automático en puerto 3000
-sudo bash -c 'cat <<EOF > /etc/systemd/system/edudesk.service
+sudo bash -c 'cat <<EOF > /etc/systemd/system/netaula.service
 [Unit]
-Description=EduDesk Help Desk MINEDU
+Description=NetAula Help Desk MINEDU
 After=network.target mysql.service
 
 [Service]
 User=soporte
-WorkingDirectory=/opt/edudesk
-ExecStart=/usr/bin/java -jar /opt/edudesk/target/edudesk-0.0.1-SNAPSHOT.jar --server.port=3000
+WorkingDirectory=/opt/netaula
+ExecStart=/usr/bin/java -jar /opt/netaula/target/netaula-0.0.1-SNAPSHOT.jar --server.port=3000
 SuccessExitStatus=143
 Restart=always
 RestartSec=10
@@ -1371,8 +1371,8 @@ WantedBy=multi-user.target
 EOF'
 
 sudo systemctl daemon-reload
-sudo systemctl enable --now edudesk.service
-sudo systemctl status edudesk.service`,
+sudo systemctl enable --now netaula.service
+sudo systemctl status netaula.service`,
                           'paso9-spring'
                         )
                       }
@@ -1396,8 +1396,8 @@ sudo systemctl status edudesk.service`,
                   </p>
                   <div className="p-3 bg-slate-950 rounded-lg text-emerald-400 font-mono text-[11px] leading-relaxed overflow-x-auto">
                     <pre>{`sudo apt install -y openjdk-17-jdk git
-cd /opt/edudesk && ./mvnw clean package -DskipTests
-sudo systemctl enable --now edudesk.service
+cd /opt/netaula && ./mvnw clean package -DskipTests
+sudo systemctl enable --now netaula.service
 
 # Comprobar que responde el backend:
 curl -I http://192.168.40.10:3000/api/health`}</pre>
@@ -1409,14 +1409,14 @@ curl -I http://192.168.40.10:3000/api/health`}</pre>
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-slate-900 text-sm flex items-center gap-2">
                       <span className="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold">10</span>
-                      Paso 10: Configuración del Webhook en Zabbix para enviar datos hacia EduDesk
+                      Paso 10: Configuración del Webhook en Zabbix para enviar datos hacia NetAula
                     </span>
                     <button
                       onClick={() =>
                         copyToClipboard(
-                          `// Script Webhook en Zabbix (Alerts -> Media Types -> EduDesk)
+                          `// Script Webhook en Zabbix (Alerts -> Media Types -> NetAula)
 try {
-    Zabbix.log(4, '[EduDesk Webhook] Payload entrante: ' + value);
+    Zabbix.log(4, '[NetAula Webhook] Payload entrante: ' + value);
     var params = JSON.parse(value);
     var req = new HttpRequest();
     req.addHeader('Content-Type: application/json');
@@ -1439,8 +1439,8 @@ try {
     }
     return 'OK: Ticket Creado con Exito';
 } catch (error) {
-    Zabbix.log(3, '[EduDesk Webhook] Fallo de envio: ' + error);
-    throw 'Fallo el Webhook hacia EduDesk: ' + error;
+    Zabbix.log(3, '[NetAula Webhook] Fallo de envio: ' + error);
+    throw 'Fallo el Webhook hacia NetAula: ' + error;
 }`,
                           'paso10-webhook'
                         )
@@ -1464,13 +1464,13 @@ try {
                     En el panel web de Zabbix (<strong>http://192.168.40.10:8080</strong>), ve a <em>Alerts &gt; Media Types &gt; Create Media Type</em>:
                   </p>
                   <ul className="list-disc pl-5 text-xs text-slate-600 space-y-1">
-                    <li><strong>Name:</strong> EduDesk Webhook</li>
+                    <li><strong>Name:</strong> NetAula Webhook</li>
                     <li><strong>Type:</strong> Webhook</li>
                     <li><strong>Parameters:</strong> <code className="font-mono">HostName: {`{HOST.NAME}`}</code>, <code className="font-mono">HostIP: {`{HOST.IP}`}</code>, <code className="font-mono">EventName: {`{EVENT.NAME}`}</code>, <code className="font-mono">Severity: {`{EVENT.SEVERITY}`}</code>.</li>
                     <li><strong>Script:</strong> Pega el código JavaScript de arriba que hace POST a <code className="font-mono font-bold">https://cibertec-titulacion.vercel.app/api/webhooks/zabbix</code>.</li>
                   </ul>
                   <div className="p-2.5 bg-emerald-50 rounded border border-emerald-200 text-xs text-emerald-900">
-                    <strong>Acción Automática:</strong> En <em>Alerts &gt; Actions &gt; Trigger Actions</em>, crea la regla "Auto-Crear Ticket EduDesk" para que ante cualquier problema con severidad <em>High</em> o <em>Disaster</em>, Zabbix dispare este medio de alerta.
+                    <strong>Acción Automática:</strong> En <em>Alerts &gt; Actions &gt; Trigger Actions</em>, crea la regla "Auto-Crear Ticket NetAula" para que ante cualquier problema con severidad <em>High</em> o <em>Disaster</em>, Zabbix dispare este medio de alerta.
                   </div>
                 </div>
 
@@ -1496,10 +1496,10 @@ try {
                       <strong>Detección Zabbix:</strong> En 60 a 180 segundos, el trigger <code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-200 text-red-600 font-bold">Zabbix agent on PC-ALUMNO-01 is unreachable for 3 minutes</code> cambia a estado <strong>PROBLEM (CRÍTICO)</strong> en el panel de Zabbix.
                     </li>
                     <li>
-                      <strong>Disparo del Webhook:</strong> Zabbix ejecuta el script del Paso 10 y envía la petición HTTP POST a EduDesk.
+                      <strong>Disparo del Webhook:</strong> Zabbix ejecuta el script del Paso 10 y envía la petición HTTP POST a NetAula.
                     </li>
                     <li>
-                      <strong>Apertura Automática del Ticket:</strong> En la interfaz de EduDesk aparece inmediatamente el ticket de color rojo con prioridad <strong>Urgente (SLA 2 horas)</strong>, originado por <em>"AGENTE_SOFTWARE_ZABBIX"</em>, asignado a la cola del Técnico TI y notificando en tiempo real al Docente DAIP.
+                      <strong>Apertura Automática del Ticket:</strong> En la interfaz de NetAula aparece inmediatamente el ticket de color rojo con prioridad <strong>Urgente (SLA 2 horas)</strong>, originado por <em>"AGENTE_SOFTWARE_ZABBIX"</em>, asignado a la cola del Técnico TI y notificando en tiempo real al Docente DAIP.
                     </li>
                   </ol>
                   <div className="p-3 bg-white rounded-lg border border-emerald-300 flex items-center justify-between text-xs">
