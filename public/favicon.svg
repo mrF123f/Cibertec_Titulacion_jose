@@ -1,15 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <linearGradient id="na-bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0d9488"/>
-      <stop offset="1" stop-color="#4338ca"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="15" fill="url(#na-bg)"/>
-  <path d="M10 47.5c7.5-3.2 14.8-3.2 22 1.6 7.2-4.8 14.5-4.8 22-1.6" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M19 40V15l26 25V15" fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="19" cy="15" r="4.6" fill="#fff"/>
-  <circle cx="45" cy="15" r="4.6" fill="#fff"/>
-  <circle cx="19" cy="40" r="4.6" fill="#5eead4"/>
-  <circle cx="45" cy="40" r="4.6" fill="#5eead4"/>
+  <rect width="64" height="64" rx="15" fill="#0047ff"/>
+  <path d="M10 48c7.5-3.2 14.8-3.2 22 1.6 7.2-4.8 14.5-4.8 22-1.6" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="3" stroke-linecap="round"/>
+  <path d="M19 40V15l26 25V15" fill="none" stroke="#fff" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="19" cy="15" r="5" fill="#fff"/>
+  <circle cx="45" cy="15" r="5" fill="#fff"/>
+  <circle cx="19" cy="40" r="5" fill="#c6ff3d"/>
+  <circle cx="45" cy="40" r="5" fill="#ff5b3a"/>
 </svg>

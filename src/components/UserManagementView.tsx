@@ -604,7 +604,6 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
             <option value="TECNICO">Técnicos (TECNICO)</option>
             <option value="ADMIN">Administradores (ADMIN)</option>
             <option value="DOCENTE">Docentes (DOCENTE)</option>
-            <option value="ALUMNO">Alumnos (ALUMNO)</option>
           </select>
 
           <select
@@ -967,7 +966,6 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                     <option value="TECNICO">TECNICO (Soporte TI)</option>
                     <option value="ADMIN">ADMIN (Administrador de Red)</option>
                     <option value="DOCENTE">DOCENTE (Usuario General)</option>
-                    <option value="ALUMNO">ALUMNO (Estudiante)</option>
                   </select>
                 </div>
 
@@ -1118,7 +1116,9 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                     <option value="TECNICO">TECNICO (Soporte TI)</option>
                     <option value="ADMIN">ADMIN (Administrador de Red)</option>
                     <option value="DOCENTE">DOCENTE (Usuario General)</option>
-                    <option value="ALUMNO">ALUMNO (Estudiante)</option>
+                    {editingUser?.rol === 'ALUMNO' && (
+                      <option value="ALUMNO">ALUMNO (cuenta antigua, ya no se usa)</option>
+                    )}
                   </select>
                 </div>
 

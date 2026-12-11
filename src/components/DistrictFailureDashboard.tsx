@@ -446,37 +446,35 @@ export const DistrictFailureDashboard: React.FC<DistrictFailureDashboardProps> =
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl relative overflow-hidden border border-indigo-900/50">
-        <div className="absolute right-0 top-0 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="bg-marca text-white rounded-3xl p-6 sm:p-8 relative overflow-hidden">
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 text-xs font-bold uppercase tracking-wider">
-              <MapPin className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Mesa de Ayuda TI · Jurisdicción de Lima Sur</span>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-lima text-xs font-bold uppercase tracking-wider">
+              <MapPin className="w-3.5 h-3.5" />
+              <span>Mesa de ayuda TI · Análisis por distrito</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
               Dashboard Interactivo de Fallas por Distrito
             </h1>
-            <p className="text-slate-300 text-xs sm:text-sm max-w-2xl leading-relaxed">
-              Reporte analítico de frecuencia y recurrencia de averías tecnológicas en las instituciones
-              educativas de los 7 distritos: Miraflores, San Borja, Santiago de Surco, San Luis, Barranco,
-              Chorrillos y Surquillo.
+            <p className="text-white/85 text-xs sm:text-sm max-w-2xl leading-relaxed">
+              Frecuencia y recurrencia de averías tecnológicas en las instituciones educativas, agrupadas
+              por el distrito de cada sede registrada.
             </p>
           </div>
 
           {/* Quick Metrics Capsule */}
-          <div className="flex flex-wrap items-center gap-3 bg-white/5 backdrop-blur-md p-4 rounded-2xl border border-white/10 shrink-0">
-            <div className="text-center px-3 border-r border-white/10">
-              <span className="text-[10px] text-slate-400 uppercase font-bold block">Distritos</span>
-              <span className="text-xl font-black text-indigo-300">7</span>
+          <div className="flex flex-wrap items-center gap-3 bg-white/10 p-4 rounded-2xl border border-white/15 shrink-0">
+            <div className="text-center px-3 border-r border-white/20">
+              <span className="text-[10px] text-white/70 uppercase font-bold block">Distritos</span>
+              <span className="text-xl font-black text-white">7</span>
             </div>
-            <div className="text-center px-3 border-r border-white/10">
-              <span className="text-[10px] text-slate-400 uppercase font-bold block">Tickets Totales</span>
-              <span className="text-xl font-black text-emerald-400">{normalizedTickets.length}</span>
+            <div className="text-center px-3 border-r border-white/20">
+              <span className="text-[10px] text-white/70 uppercase font-bold block">Tickets Totales</span>
+              <span className="text-xl font-black text-lima">{normalizedTickets.length}</span>
             </div>
             <div className="text-center px-3">
-              <span className="text-[10px] text-slate-400 uppercase font-bold block">Falla Primaria</span>
-              <span className="text-xs font-bold text-amber-300 line-clamp-1 max-w-[130px]">
+              <span className="text-[10px] text-white/70 uppercase font-bold block">Falla Primaria</span>
+              <span className="text-xs font-bold text-lima line-clamp-1 max-w-[130px]">
                 {topOverallFailure.type}
               </span>
             </div>

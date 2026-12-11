@@ -282,7 +282,6 @@ function loadEnvAccounts(): StoredAccount[] {
     { role: 'ADMIN', userKey: 'AUTH_ADMIN_USER', passKey: 'AUTH_ADMIN_PASSWORD', nameKey: 'AUTH_ADMIN_NAME', emailKey: 'AUTH_ADMIN_EMAIL', phoneKey: 'AUTH_ADMIN_PHONE' },
     { role: 'TECNICO', userKey: 'AUTH_TECNICO_USER', passKey: 'AUTH_TECNICO_PASSWORD', nameKey: 'AUTH_TECNICO_NAME', emailKey: 'AUTH_TECNICO_EMAIL', phoneKey: 'AUTH_TECNICO_PHONE' },
     { role: 'DOCENTE', userKey: 'AUTH_DOCENTE_USER', passKey: 'AUTH_DOCENTE_PASSWORD', nameKey: 'AUTH_DOCENTE_NAME', emailKey: 'AUTH_DOCENTE_EMAIL', phoneKey: 'AUTH_DOCENTE_PHONE' },
-    { role: 'ALUMNO', userKey: 'AUTH_ALUMNO_USER', passKey: 'AUTH_ALUMNO_PASSWORD', nameKey: 'AUTH_ALUMNO_NAME', emailKey: 'AUTH_ALUMNO_EMAIL', phoneKey: 'AUTH_ALUMNO_PHONE' },
   ];
 
   for (const cfg of rolePairs) {
@@ -484,8 +483,9 @@ export function createUserByAdmin(input: {
   if (password.length < 6) {
     return { success: false, error: 'La contraseña debe tener al menos 6 caracteres.' };
   }
-  if (!['ADMIN', 'TECNICO', 'DOCENTE', 'ALUMNO'].includes(rol)) {
-    return { success: false, error: 'Rol inválido. Debe ser ADMIN, TECNICO, DOCENTE o ALUMNO.' };
+  // NetAula es solo para docentes y personal de TI: ya no se crean cuentas ALUMNO.
+  if (!['ADMIN', 'TECNICO', 'DOCENTE'].includes(rol)) {
+    return { success: false, error: 'Rol inválido. Debe ser ADMIN, TECNICO o DOCENTE.' };
   }
 
   const email =
@@ -566,6 +566,10 @@ export function updateUserByAdmin(
 
   if (!['ADMIN', 'TECNICO', 'DOCENTE', 'ALUMNO'].includes(nextRol)) {
     return { success: false, status: 400, error: 'Rol inválido.' };
+  }
+  // Una cuenta ALUMNO antigua se puede editar, pero nadie puede pasar a ALUMNO.
+  if (nextRol === 'ALUMNO' && existing.rol !== 'ALUMNO') {
+    return { success: false, status: 400, error: 'NetAula ya no admite cuentas de alumno.' };
   }
 
   const nextActivo = typeof input.activo === 'boolean' ? input.activo : existing.activo !== false;
@@ -773,20 +777,11 @@ export function registerSelfServiceUser(input: {
     return { success: false, status: 400, error: 'La contraseña debe tener al menos 8 caracteres.' };
   }
   // El autorregistro solo crea usuarios generales; TECNICO y ADMIN los crea el administrador
-  if (!['DOCENTE', 'ALUMNO'].includes(rol)) {
-    return { success: false, status: 403, error: 'El autorregistro solo permite perfiles DOCENTE o ALUMNO.' };
+  if (rol !== 'DOCENTE') {
+    return { success: false, status: 403, error: 'El autorregistro solo permite el perfil DOCENTE.' };
   }
 
   const { accounts } = getAllActiveAccounts();
-  const hasAdmin = accounts.some((a) => a.rol === 'ADMIN');
-  if (rol === 'ADMIN' && hasAdmin) {
-    return {
-      success: false,
-      status: 403,
-      error: 'Ya existe un administrador configurado. Para ingresar como ADMIN use Iniciar Sesión.',
-    };
-  }
-
   const email = username.includes('@') ? username : `${username}@netaula.edu.pe`;
   const exists = accounts.some(
     (a) =>

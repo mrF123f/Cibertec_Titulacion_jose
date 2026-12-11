@@ -167,21 +167,20 @@ export const FAQSection: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="p-6 rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white shadow-xl relative overflow-hidden">
-        <div className="absolute right-0 top-0 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="p-6 rounded-2xl bg-marca text-white relative overflow-hidden">
         <div className="relative z-10 space-y-2">
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 text-[11px] font-bold tracking-wide flex items-center gap-1 border border-indigo-400/30">
+            <span className="px-2.5 py-0.5 rounded-full bg-white/15 text-lima text-[11px] font-bold tracking-wide flex items-center gap-1">
               <HelpCircle className="w-3.5 h-3.5" />
               <span>Base de Conocimiento & Preguntas Frecuentes</span>
             </span>
-            <span className="text-slate-400 text-xs">·</span>
-            <span className="text-xs text-indigo-200">Soporte Técnico Escolar</span>
+            <span className="text-white/50 text-xs">·</span>
+            <span className="text-xs text-white/80">Soporte Técnico Escolar</span>
           </div>
           <h1 className="text-xl font-bold text-white tracking-tight">
             Preguntas Frecuentes sobre NetAula & Monitoreo Proactivo
           </h1>
-          <p className="text-xs text-slate-300 max-w-3xl leading-relaxed">
+          <p className="text-xs text-white/85 max-w-3xl leading-relaxed">
             Consulte las respuestas a las interrogantes más frecuentes sobre el flujo automatizado de alertas Zabbix, simulación en máquinas virtuales VMware, cumplimiento de SLA y triaje de incidencias en instituciones educativas.
           </p>
         </div>

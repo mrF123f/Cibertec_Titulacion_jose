@@ -20,6 +20,8 @@ interface AuthContextType {
   needsSetup: boolean;
   configuredByEnv: boolean;
   isAuthLoading: boolean;
+  /** null mientras se consulta; true si /api/auth/status respondió. */
+  serverOnline: boolean | null;
   login: (identifier: string, password: string) => Promise<AuthActionResult>;
   registerUser: (input: { username: string; rol: UserRole; password: string }) => Promise<AuthActionResult>;
   claimInitialAdmin: (input: ClaimAdminInput) => Promise<AuthActionResult>;
@@ -36,12 +38,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [needsSetup, setNeedsSetup] = useState<boolean>(false);
   const [configuredByEnv, setConfiguredByEnv] = useState<boolean>(false);
   const [isAuthLoading, setIsAuthLoading] = useState<boolean>(true);
+  const [serverOnline, setServerOnline] = useState<boolean | null>(null);
 
   useEffect(() => {
     let active = true;
     const fetchStatus = async () => {
       try {
         const res = await fetch('/api/auth/status');
+        if (active) setServerOnline(res.ok);
         if (res.ok && active) {
           const data = await res.json();
           setNeedsSetup(Boolean(data.needsSetup));
@@ -49,6 +53,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       } catch {
         // Fallback silencioso si el servidor aún está iniciando
+        if (active) setServerOnline(false);
       } finally {
         if (active) setIsAuthLoading(false);
       }
@@ -196,6 +201,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         needsSetup,
         configuredByEnv,
         isAuthLoading,
+        serverOnline,
         login,
         registerUser,
         claimInitialAdmin,

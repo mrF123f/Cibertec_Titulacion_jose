@@ -500,7 +500,6 @@ Default Gateway: 192.168.30.1`,
     <div className="space-y-6">
       {/* Top Banner & Metadata */}
       <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 text-white shadow-xl relative overflow-hidden">
-        <div className="absolute right-0 top-0 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none" />
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
