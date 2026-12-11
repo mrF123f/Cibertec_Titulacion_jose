@@ -665,28 +665,28 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex flex-col md:flex-row font-sans">
+    <div className="min-h-screen bg-[#f6f7fb] text-slate-900 flex flex-col md:flex-row font-sans">
       {/* Mobile Header Bar */}
-      <div className="md:hidden flex items-center justify-between px-4 py-3 bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
+      <div className="md:hidden flex items-center justify-between px-4 py-3 bg-marca text-white sticky top-0 z-40 shadow-xs">
         <div className="flex items-center gap-2.5">
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="p-2 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+            className="p-2 rounded-lg text-white hover:bg-white/10 transition-colors cursor-pointer"
             aria-label="Abrir menú"
           >
             {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
           <div className="flex items-center gap-2">
-            <NetAulaLogo className="w-8 h-8 shrink-0" />
+            <NetAulaLogo variant="blanco" className="w-8 h-8 shrink-0" />
             <div>
-              <NetAulaWordmark className="text-sm block leading-none" />
-              <span className="text-[10px] text-slate-500 font-medium">Mesa de Ayuda TI</span>
+              <NetAulaWordmark dark className="text-sm block leading-none" />
+              <span className="text-[10px] text-lima font-semibold">Mesa de ayuda TI</span>
             </div>
           </div>
         </div>
         <button
           onClick={() => setIsNewTicketModalOpen(true)}
-          className="p-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors shadow-xs cursor-pointer"
+          className="p-2 bg-lima text-tinta rounded-lg hover:brightness-95 transition shadow-xs cursor-pointer"
           title="Nuevo Ticket"
         >
           <Plus className="w-4 h-4" />
@@ -708,23 +708,30 @@ export default function App() {
         }`}
       >
         {/* Sidebar Header / Brand */}
-        <div className="p-5 border-b border-slate-200">
-          <div className="flex items-center justify-between mb-3.5">
+        <div className="relative overflow-hidden p-5 bg-marca text-white">
+          {/* Eco de la N de red del inicio */}
+          <svg viewBox="0 0 64 64" aria-hidden="true" className="pointer-events-none absolute -right-12 -top-12 w-36 opacity-15">
+            <path d="M19 46V15l26 31V15" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="45" cy="46" r="4" fill="#ff5b3a" />
+            <circle cx="19" cy="46" r="4" fill="#c6ff3d" />
+          </svg>
+          <div className="relative flex items-center justify-between mb-3.5">
             <div className="flex items-center gap-2.5">
-              <NetAulaLogo className="w-10 h-10 shrink-0 drop-shadow-sm" />
+              <NetAulaLogo variant="blanco" className="w-10 h-10 shrink-0" />
               <div>
                 <h1 className="text-lg leading-tight">
-                  <NetAulaWordmark />
+                  <NetAulaWordmark dark />
                 </h1>
-                <p className="text-[11px] font-semibold text-teal-700 leading-tight">
-                  Mesa de Ayuda TI
+                <p className="text-[11px] font-semibold text-lima leading-tight">
+                  Conecta · Detecta · Resuelve
                 </p>
               </div>
             </div>
             {/* Close button on mobile */}
             <button
               onClick={() => setIsMobileMenuOpen(false)}
-              className="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+              className="md:hidden p-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 cursor-pointer"
+              aria-label="Cerrar menú"
             >
               <X className="w-4 h-4" />
             </button>
@@ -736,23 +743,23 @@ export default function App() {
               type="button"
               onClick={() => setIsZabbixModalOpen(true)}
               title="Ver URL y configuración para conectar Zabbix en VMware"
-              className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 text-[11px] text-emerald-800 transition-colors cursor-pointer text-left"
+              className="relative w-full flex items-center justify-between px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-[11px] text-white transition-colors cursor-pointer text-left"
             >
               <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                <span className="w-2 h-2 rounded-full bg-lima animate-pulse shrink-0" />
                 <span className="font-semibold">Telemetría Zabbix</span>
               </div>
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-200 text-emerald-900 font-mono">
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-lima text-tinta font-mono">
                 Configurar
               </span>
             </button>
           ) : (
-            <div className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200/80 text-[11px] text-emerald-800">
+            <div className="relative w-full flex items-center justify-between px-3 py-1.5 rounded-lg bg-white/10 border border-white/15 text-[11px] text-white">
               <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                <span className="w-2 h-2 rounded-full bg-lima animate-pulse shrink-0" />
                 <span className="font-semibold">Telemetría Zabbix</span>
               </div>
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono">
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-lima text-tinta font-mono">
                 Activo
               </span>
             </div>
@@ -764,7 +771,7 @@ export default function App() {
               setIsNewTicketModalOpen(true);
               setIsMobileMenuOpen(false);
             }}
-            className="w-full mt-3.5 inline-flex items-center justify-center gap-2 px-3.5 py-2.5 text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition-colors shadow-xs cursor-pointer"
+            className="relative w-full mt-3.5 inline-flex items-center justify-center gap-2 px-3.5 py-2.5 text-xs font-bold text-tinta bg-lima hover:brightness-95 rounded-full transition shadow-xs cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>{isGeneralUser ? 'Reportar Incidencia' : 'Nuevo Ticket'}</span>
@@ -1264,22 +1271,15 @@ export default function App() {
                 </div>
               </div>
                   {/* Active User Role Banner */}
-                  <div className={`p-4 rounded-2xl border transition-all ${
-                isGeneralUser
-                  ? 'border-indigo-200 bg-gradient-to-r from-indigo-50/70 to-white'
-                  : isAdmin
-                  ? 'border-rose-200 bg-gradient-to-r from-rose-50/60 to-white'
-                  : 'border-emerald-200 bg-gradient-to-r from-emerald-50/60 to-white'
-              }`}>
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                  <div className="relative overflow-hidden p-4 rounded-2xl bg-marca text-white">
+                <svg viewBox="0 0 64 64" aria-hidden="true" className="pointer-events-none absolute right-40 -top-10 w-44 opacity-20 hidden sm:block">
+                  <path d="M19 46V15l26 31V15" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+                  <circle cx="19" cy="46" r="4" fill="#c6ff3d" />
+                  <circle cx="45" cy="46" r="4" fill="#ff5b3a" />
+                </svg>
+                <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                   <div className="flex items-center gap-3">
-                    <div className={`p-2.5 rounded-xl text-white shadow-xs ${
-                      isGeneralUser
-                        ? 'bg-indigo-600'
-                        : isAdmin
-                        ? 'bg-rose-600'
-                        : 'bg-emerald-600'
-                    }`}>
+                    <div className="p-2.5 rounded-xl bg-white/15 text-lima">
                       {isGeneralUser ? (
                         <GraduationCap className="w-5 h-5" />
                       ) : isAdmin ? (
@@ -1291,20 +1291,14 @@ export default function App() {
 
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-900 text-sm">
+                        <span className="font-display font-bold text-white text-sm">
                           {currentUser?.nombre}
                         </span>
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                          isGeneralUser
-                            ? 'bg-indigo-100 text-indigo-800'
-                            : isAdmin
-                            ? 'bg-rose-100 text-rose-800'
-                            : 'bg-emerald-100 text-emerald-800'
-                        }`}>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-lima text-tinta">
                           {currentUser?.rolLabel}
                         </span>
                       </div>
-                      <p className="text-slate-500 mt-0.5">
+                      <p className="text-white/80 mt-0.5">
                         {isGeneralUser
                           ? `${currentUser?.institucionSede} · Vista de usuario para registrar y seguir el estado de incidencias.`
                           : isAdmin
@@ -1320,8 +1314,8 @@ export default function App() {
                         onClick={() => setOnlyMyTickets(!onlyMyTickets)}
                         className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer transition-colors ${
                           onlyMyTickets
-                            ? 'bg-indigo-600 text-white shadow-xs'
-                            : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
+                            ? 'bg-lima text-tinta shadow-xs'
+                            : 'bg-white/10 border border-white/30 text-white hover:bg-white/20'
                         }`}
                       >
                         {onlyMyTickets ? '✓ Viendo sólo mis reportes' : 'Ver solo mis reportes'}
@@ -1331,7 +1325,7 @@ export default function App() {
                         <button
                           onClick={() => setActiveSection('siniestros')}
                           title="Monitoreo de Siniestros Zonales e Interrupciones de Conectividad"
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold bg-red-600 hover:bg-red-700 text-white cursor-pointer shadow-xs transition-colors"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-semibold bg-coral hover:brightness-95 text-white cursor-pointer shadow-xs transition"
                         >
                           <Radio className="w-3.5 h-3.5 animate-pulse" />
                           <span>Monitoreo de Siniestros</span>
