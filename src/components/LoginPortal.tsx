@@ -1,34 +1,65 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { NetAulaLogo, NetAulaWordmark } from './NetAulaLogo';
+import { AulaNetworkScene } from './AulaNetworkScene';
 import { UserRole } from '../types/helpdesk';
-import {
-  Server,
-  ShieldCheck,
-  Wrench,
-  Lock,
-  Mail,
-  ArrowRight,
-  CheckCircle2,
-  KeyRound,
-  Eye,
-  EyeOff,
-  Info,
-  Network,
-  UserPlus,
-  Loader2,
-  Users,
-} from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Info, Loader2, ArrowLeft } from 'lucide-react';
+
+// Deben coincidir con las validaciones del servidor (api/_auth.ts)
+const MIN_USER = 3;
+const MIN_PASS_REGISTER = 8; // registerSelfServiceUser
+const MIN_PASS_ADMIN_SETUP = 6; // claimInitialAdmin
+
+const ROLE_OPTIONS: { value: UserRole; title: string; hint: string }[] = [
+  { value: 'DOCENTE', title: 'Docente', hint: 'Reporto fallas de mi aula' },
+  { value: 'ALUMNO', title: 'Alumno', hint: 'Reporto fallas de mi equipo' },
+];
+
+const STEPS = [
+  {
+    n: '01',
+    title: 'Detecta',
+    text: 'Zabbix vigila computadoras, switches y enlaces. Si algo falla, avisa a NetAula al instante.',
+  },
+  {
+    n: '02',
+    title: 'Prioriza',
+    text: 'El ticket nace con prioridad: urgente se atiende en menos de 2 h y alta en menos de 8 h.',
+  },
+  {
+    n: '03',
+    title: 'Resuelve',
+    text: 'El técnico lo toma, lo cierra y queda el historial para saber qué falla más y dónde.',
+  },
+];
 
 export const LoginPortal: React.FC = () => {
-  const { login, registerUser, claimInitialAdmin, needsSetup, isAuthLoading } = useAuth();
+  const { login, registerUser, claimInitialAdmin, needsSetup, isAuthLoading, serverOnline } = useAuth();
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [selectedRole, setSelectedRole] = useState<UserRole>('DOCENTE');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const ids = useId();
+  const userId = `${ids}-user`;
+  const passId = `${ids}-pass`;
+  const passHintId = `${ids}-pass-hint`;
+  const errorId = `${ids}-error`;
+
+  const isRegister = authMode === 'register';
+  const isAdminSetup = isRegister && selectedRole === 'ADMIN' && needsSetup;
+  const minPass = isAdminSetup ? MIN_PASS_ADMIN_SETUP : MIN_PASS_REGISTER;
+
+  const switchMode = (mode: 'login' | 'register') => {
+    setAuthMode(mode);
+    setLoginError(null);
+    setPassword('');
+    setShowPassword(false);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,307 +67,319 @@ export const LoginPortal: React.FC = () => {
     setIsSubmitting(true);
 
     try {
-      const result =
-        authMode === 'register'
-          ? selectedRole === 'ADMIN' && needsSetup
-            ? await claimInitialAdmin({
-                username: identifier,
-                password,
-              })
-            : await registerUser({
-                username: identifier,
-                rol: selectedRole,
-                password,
-              })
-          : await login(identifier, password);
+      const result = isRegister
+        ? isAdminSetup
+          ? await claimInitialAdmin({ username: identifier, password })
+          : await registerUser({ username: identifier, rol: selectedRole, password })
+        : await login(identifier, password);
 
       if (!result.success) {
-        setLoginError(result.error || 'Credenciales inválidas.');
+        setLoginError(result.error || 'Usuario o contraseña incorrectos.');
       }
+    } catch {
+      setLoginError('No pudimos conectar con el servidor. Revisa tu conexión e inténtalo otra vez.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const trackCapsLock = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    setCapsLock(Boolean(e.getModifierState?.('CapsLock')));
+  };
+
+  const roleOptions = needsSetup
+    ? [...ROLE_OPTIONS, { value: 'ADMIN' as UserRole, title: 'Administrador', hint: 'Primera cuenta del sistema' }]
+    : ROLE_OPTIONS;
+
+  const fieldClass =
+    'w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-600/15';
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-indigo-500 selection:text-white relative overflow-hidden">
-      {/* Decorative Grid & Glow Background */}
-      <div className="absolute inset-0 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:24px_24px] opacity-40 pointer-events-none" />
-      <div className="absolute top-0 right-1/4 w-96 h-96 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-0 left-1/4 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl pointer-events-none" />
+    <div className="min-h-screen bg-[#f3f5f4] text-slate-900 flex flex-col">
+      {/* Barra superior */}
+      <header className="border-b border-slate-200/80 bg-[#f3f5f4]/90 backdrop-blur supports-[backdrop-filter]:bg-[#f3f5f4]/70 sticky top-0 z-20">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 h-14 flex items-center justify-between">
+          <a href="/" className="flex items-center gap-2.5 rounded-md focus-visible:outline-2 focus-visible:outline-teal-600">
+            <NetAulaLogo className="w-7 h-7" />
+            <NetAulaWordmark className="text-[17px] leading-none" />
+          </a>
 
-      {/* Official Institutional Top Bar */}
-      <header className="relative z-10 border-b border-slate-800/80 bg-slate-900/60 backdrop-blur-md px-6 py-3.5 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2.5 border-r border-slate-700/60 pr-4">
-            <NetAulaLogo className="w-8 h-8 shrink-0" />
-            <NetAulaWordmark dark className="text-lg leading-none" />
-          </div>
-          <div>
-            <span className="text-xs font-semibold text-slate-400">
-              Mesa de Ayuda TI & Monitoreo Proactivo
+          <div
+            className="flex items-center gap-2 text-xs text-slate-600"
+            role="status"
+            title="Estado de conexión con el servidor de NetAula"
+          >
+            <span
+              className={`w-2 h-2 rounded-full ${
+                serverOnline === null
+                  ? 'bg-slate-300'
+                  : serverOnline
+                  ? 'bg-teal-500 shadow-[0_0_0_3px_rgba(20,184,166,0.18)]'
+                  : 'bg-rose-500'
+              }`}
+            />
+            <span className="hidden sm:inline">
+              {serverOnline === null
+                ? 'Comprobando servidor…'
+                : serverOnline
+                ? 'Servidor en línea'
+                : 'Servidor sin respuesta'}
             </span>
-            <span className="hidden sm:inline text-xs text-slate-500 ml-2">
-              · Instituciones Educativas (Lima Sur)
-            </span>
           </div>
-        </div>
-
-        <div className="flex items-center gap-2 bg-emerald-950/60 border border-emerald-800/60 px-3 py-1 rounded-full text-[11px] text-emerald-400 font-mono">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span>PORTAL EN LÍNEA · MESA DE AYUDA</span>
         </div>
       </header>
 
-      {/* Main Container */}
-      <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto p-6 md:p-10 flex flex-col justify-center">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          {/* Left Column: Thesis Context & Scope */}
-          <div className="lg:col-span-7 space-y-6">
-            <div className="space-y-3">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-xs font-medium">
-                <Server className="w-3.5 h-3.5 text-indigo-400" />
-                <span>IEST Privado CIBERTEC · Diplomado de Titulación 2026</span>
-              </div>
-
-              <div className="flex items-center gap-4 pt-1">
-                <NetAulaLogo className="w-16 h-16 md:w-20 md:h-20 shrink-0 drop-shadow-[0_8px_24px_rgba(20,184,166,0.35)]" />
-                <div>
-                  <NetAulaWordmark dark className="text-4xl md:text-5xl block leading-none" />
-                  <p className="text-xs md:text-sm text-teal-200/80 font-medium mt-2">
-                    La red de tu aula, siempre en línea
-                  </p>
-                </div>
-              </div>
-
-              <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white leading-tight">
-                Plataforma de Monitoreo de Red, Gestión Predictiva y Automatizada de Incidencias
-              </h1>
-
-              <p className="text-sm md:text-base text-slate-400 leading-relaxed">
-                Sistema institucional para las Instituciones Educativas de la <strong>Red Escolar</strong> (San Borja, Miraflores, Santiago de Surco, Barranco, Chorrillos, Surquillo y San Luis).
-                Optimiza la supervisión continua de la conectividad en Aulas de Innovación Pedagógica (AIP), la atención oportuna de incidencias técnicas y el cumplimiento riguroso de tiempos de respuesta según criticidad.
-              </p>
-            </div>
-
-            {/* Institutional Scope & Pillars */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-              <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/70 space-y-1">
-                <ShieldCheck className="w-4 h-4 text-indigo-400" />
-                <p className="text-xs font-bold text-white">Monitoreo Proactivo</p>
-                <p className="text-[11px] text-slate-400 leading-relaxed">
-                  Supervisión continua de nodos, puertos troncales y disponibilidad de servicios.
-                </p>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/70 space-y-1">
-                <Network className="w-4 h-4 text-emerald-400" />
-                <p className="text-xs font-bold text-white">Gestión de Redes</p>
-                <p className="text-[11px] text-slate-400 leading-relaxed">
-                  Segmentación multi-VLAN y telemetría de enlaces en sedes educativas.
-                </p>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/70 space-y-1">
-                <Wrench className="w-4 h-4 text-sky-400" />
-                <p className="text-xs font-bold text-white">Mesa de Ayuda</p>
-                <p className="text-[11px] text-slate-400 leading-relaxed">
-                  Atención oportuna de tickets y seguimiento técnico bajo estándares ITIL.
-                </p>
-              </div>
-            </div>
+      <main className="flex-1 w-full min-w-0 max-w-6xl mx-auto px-5 sm:px-8 py-8 lg:py-14 grid lg:grid-cols-[1.15fr_0.85fr] gap-10 lg:gap-16 items-start">
+        {/* Columna del producto (en celular va después del formulario) */}
+        <section className="order-2 lg:order-1 space-y-8 min-w-0" aria-labelledby="na-headline">
+          <div className="space-y-4">
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-teal-800">
+              Mesa de ayuda TI · Monitoreo de red
+            </p>
+            <h1
+              id="na-headline"
+              className="na-display text-[2.1rem] leading-[1.05] sm:text-5xl sm:leading-[1.02] font-extrabold text-[#0c2226] max-w-[16ch]"
+            >
+              Si la red del aula falla, el ticket ya está abierto.
+            </h1>
+            <p className="text-[15px] sm:text-base leading-relaxed text-slate-600 max-w-[52ch]">
+              NetAula une el monitoreo de red con la mesa de ayuda de tu institución educativa. Detecta la
+              falla, crea el ticket con su prioridad y avisa al técnico antes de que alguien tenga que
+              llamar.
+            </p>
           </div>
 
-          {/* Right Column: Secure Institutional Authentication Card */}
-          <div className="lg:col-span-5">
-            <div className="bg-slate-900/90 border border-slate-800 rounded-2xl shadow-2xl p-6 md:p-7 backdrop-blur-xl relative space-y-5">
-              {/* Box Header */}
-              <div className="flex items-center gap-3 pb-4 border-b border-slate-800">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-600 to-indigo-700 flex items-center justify-center font-bold text-white shadow-md shadow-teal-600/30 shrink-0">
-                  {authMode === 'register' ? (
-                    <UserPlus className="w-5 h-5" />
-                  ) : (
-                    <Lock className="w-5 h-5" />
-                  )}
-                </div>
-                <div>
-                  <h2 className="text-base font-bold text-white">
-                    {authMode === 'register'
-                      ? 'Crear Perfil / Cuenta'
-                      : 'Acceso a NetAula'}
-                  </h2>
-                  <p className="text-xs text-slate-400">
-                    {authMode === 'register'
-                      ? 'Registre su usuario según su perfil para ingresar de inmediato'
-                      : 'Ingrese su usuario o correo institucional y contraseña'}
-                  </p>
-                </div>
+          <AulaNetworkScene />
+
+          <ol className="grid sm:grid-cols-3 gap-6 sm:gap-5 border-t border-slate-300/70 pt-6">
+            {STEPS.map((s) => (
+              <li key={s.n} className="space-y-1.5">
+                <span className="font-mono text-xs text-teal-700">{s.n}</span>
+                <h2 className="text-sm font-bold text-slate-900">{s.title}</h2>
+                <p className="text-[13px] leading-relaxed text-slate-600">{s.text}</p>
+              </li>
+            ))}
+          </ol>
+
+          <dl className="grid grid-cols-1 sm:grid-cols-3 gap-px rounded-xl overflow-hidden border border-slate-200 bg-slate-200 text-[13px]">
+            <div className="bg-white px-4 py-3">
+              <dt className="text-slate-500 text-xs">Docentes y alumnos</dt>
+              <dd className="font-semibold text-slate-800">Reportan una falla en segundos</dd>
+            </div>
+            <div className="bg-white px-4 py-3">
+              <dt className="text-slate-500 text-xs">Técnicos</dt>
+              <dd className="font-semibold text-slate-800">Ven qué atender primero</dd>
+            </div>
+            <div className="bg-white px-4 py-3">
+              <dt className="text-slate-500 text-xs">Coordinación</dt>
+              <dd className="font-semibold text-slate-800">Mide tiempos y fallas por sede</dd>
+            </div>
+          </dl>
+        </section>
+
+        {/* Formulario */}
+        <section className="order-1 lg:order-2 lg:sticky lg:top-24" aria-labelledby="na-form-title">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_-12px_rgba(15,23,42,0.12)]">
+            {isRegister && (
+              <button
+                type="button"
+                onClick={() => switchMode('login')}
+                className="mb-4 -ml-1 inline-flex items-center gap-1 rounded px-1 text-xs font-medium text-slate-500 hover:text-slate-800 cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" /> Volver a ingresar
+              </button>
+            )}
+
+            <h2 id="na-form-title" className="na-display text-2xl font-extrabold text-[#0c2226]">
+              {isRegister ? 'Crea tu cuenta' : 'Ingresa a NetAula'}
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              {isRegister
+                ? 'Para reportar fallas y seguir tus tickets.'
+                : 'Con tu usuario o correo institucional.'}
+            </p>
+
+            {isAuthLoading ? (
+              <div className="py-12 flex items-center justify-center gap-2 text-sm text-slate-500">
+                <Loader2 className="w-4 h-4 animate-spin text-teal-600" />
+                Preparando el acceso…
               </div>
-
-              {/* Mode switcher always visible on first load */}
-              {!isAuthLoading && (
-                <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-950 border border-slate-800 text-xs font-semibold">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthMode('login');
-                      setLoginError(null);
-                    }}
-                    className={`py-2 px-3 rounded-lg transition-colors cursor-pointer ${
-                      authMode === 'login'
-                        ? 'bg-indigo-600 text-white shadow-xs'
-                        : 'text-slate-400 hover:text-white'
-                    }`}
+            ) : (
+              <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+                {loginError && (
+                  <div
+                    id={errorId}
+                    role="alert"
+                    className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800"
                   >
-                    Iniciar Sesión
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthMode('register');
-                      setLoginError(null);
-                    }}
-                    className={`py-2 px-3 rounded-lg transition-colors cursor-pointer ${
-                      authMode === 'register'
-                        ? 'bg-emerald-600 text-white shadow-xs'
-                        : 'text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    Crear Perfil / Cuenta
-                  </button>
-                </div>
-              )}
-
-              {isAuthLoading ? (
-                <div className="py-10 flex flex-col items-center justify-center gap-3 text-slate-400 text-xs">
-                  <Loader2 className="w-6 h-6 animate-spin text-indigo-400" />
-                  <span>Verificando estado de autenticación...</span>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  {loginError && (
-                    <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-800/60 text-rose-300 text-xs flex items-center gap-2">
-                      <Info className="w-4 h-4 shrink-0" />
-                      <span>{loginError}</span>
-                    </div>
-                  )}
-
-                  {authMode === 'register' && (
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                        Perfil del Usuario
-                      </label>
-                      <div className="relative">
-                        <Users className="w-4 h-4 text-slate-500 absolute left-3 top-3 pointer-events-none" />
-                        <select
-                          value={selectedRole}
-                          onChange={(e) => setSelectedRole(e.target.value as UserRole)}
-                          className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl pl-9 pr-3 py-2.5 text-xs text-white focus:outline-hidden transition-colors cursor-pointer"
-                        >
-                          <option value="DOCENTE">Docente de Aula / AIP (DOCENTE)</option>
-                          <option value="ALUMNO">Estudiante de Laboratorio (ALUMNO)</option>
-                          {needsSetup && (
-                            <option value="ADMIN">Administrador de Red (ADMIN)</option>
-                          )}
-                        </select>
-                      </div>
-                    </div>
-                  )}
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                      Usuario o Correo Institucional
-                    </label>
-                    <div className="relative">
-                      <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-3 pointer-events-none" />
-                      <input
-                        type="text"
-                        value={identifier}
-                        onChange={(e) => setIdentifier(e.target.value)}
-                        placeholder="usuario@netaula.edu.pe"
-                        className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-hidden transition-colors"
-                        required
-                      />
-                    </div>
+                    <Info className="w-4 h-4 mt-0.5 shrink-0" />
+                    <span>{loginError}</span>
                   </div>
+                )}
 
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                      {authMode === 'register'
-                        ? selectedRole === 'ADMIN' && needsSetup
-                          ? 'Contraseña Inicial (mín. 6 caracteres)'
-                          : 'Contraseña Nueva (mín. 4 caracteres)'
-                        : 'Contraseña'}
-                    </label>
-                    <div className="relative">
-                      <KeyRound className="w-4 h-4 text-slate-500 absolute left-3 top-3 pointer-events-none" />
-                      <input
-                        type={showPassword ? 'text' : 'password'}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="••••••••••••"
-                        className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl pl-9 pr-10 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-hidden font-mono transition-colors"
-                        required
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-2.5 text-slate-500 hover:text-slate-300 cursor-pointer"
-                      >
-                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
+                {isRegister && (
+                  <fieldset>
+                    <legend className="mb-2 text-sm font-semibold text-slate-800">Soy</legend>
+                    <div className={`grid gap-2 ${roleOptions.length > 2 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2'}`}>
+                      {roleOptions.map((r) => {
+                        const active = selectedRole === r.value;
+                        return (
+                          <label
+                            key={r.value}
+                            className={`cursor-pointer rounded-lg border px-3 py-2.5 transition-colors ${
+                              active
+                                ? 'border-teal-600 bg-teal-50 ring-1 ring-teal-600'
+                                : 'border-slate-300 hover:border-slate-400'
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="rol"
+                              value={r.value}
+                              checked={active}
+                              onChange={() => setSelectedRole(r.value)}
+                              className="sr-only"
+                            />
+                            <span className="block text-sm font-semibold text-slate-900">{r.title}</span>
+                            <span className="block text-xs text-slate-500">{r.hint}</span>
+                          </label>
+                        );
+                      })}
                     </div>
-                  </div>
+                    <p className="mt-2 text-xs text-slate-500">
+                      Las cuentas de técnico las crea el administrador.
+                    </p>
+                  </fieldset>
+                )}
 
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className={`w-full py-3 px-4 rounded-xl ${
-                      authMode === 'register'
-                        ? 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-600/30'
-                        : 'bg-gradient-to-r from-teal-600 to-indigo-600 hover:from-teal-500 hover:to-indigo-500 shadow-teal-600/30'
-                    } disabled:opacity-60 text-white font-semibold text-xs transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer mt-2`}
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Validando...</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>
-                          {authMode === 'register'
-                            ? 'Crear Cuenta e Ingresar'
-                            : 'Iniciar Sesión en NetAula'}
-                        </span>
-                        <ArrowRight className="w-4 h-4" />
-                      </>
+                <div>
+                  <label htmlFor={userId} className="mb-1.5 block text-sm font-semibold text-slate-800">
+                    {isRegister ? 'Usuario' : 'Usuario o correo'}
+                  </label>
+                  <input
+                    id={userId}
+                    name="username"
+                    type="text"
+                    inputMode="email"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    value={identifier}
+                    onChange={(e) => setIdentifier(e.target.value)}
+                    placeholder={isRegister ? 'p. ej. mquispe' : 'mquispe o mquispe@netaula.edu.pe'}
+                    minLength={MIN_USER}
+                    required
+                    aria-invalid={Boolean(loginError) || undefined}
+                    aria-describedby={loginError ? errorId : undefined}
+                    className={fieldClass}
+                  />
+                </div>
+
+                <div>
+                  <div className="mb-1.5 flex items-baseline justify-between">
+                    <label htmlFor={passId} className="block text-sm font-semibold text-slate-800">
+                      Contraseña
+                    </label>
+                    {!isRegister && (
+                      <details className="group relative text-xs">
+                        <summary className="cursor-pointer list-none text-teal-700 hover:text-teal-900 hover:underline">
+                          ¿La olvidaste?
+                        </summary>
+                        <p className="absolute right-0 z-10 mt-1.5 w-60 rounded-lg border border-slate-200 bg-white p-3 text-slate-600 shadow-lg">
+                          Pide al administrador de NetAula de tu institución que la restablezca desde
+                          <strong> Técnicos a disposición</strong>.
+                        </p>
+                      </details>
                     )}
-                  </button>
-                </form>
-              )}
+                  </div>
+                  <div className="relative">
+                    <input
+                      id={passId}
+                      name="password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete={isRegister ? 'new-password' : 'current-password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      onKeyUp={trackCapsLock}
+                      onKeyDown={trackCapsLock}
+                      onBlur={() => setCapsLock(false)}
+                      minLength={isRegister ? minPass : undefined}
+                      required
+                      aria-describedby={isRegister || capsLock ? passHintId : undefined}
+                      className={`${fieldClass} pr-11 font-mono tracking-wide`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                      aria-pressed={showPassword}
+                      aria-controls={passId}
+                      className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                  {(isRegister || capsLock) && (
+                    <p id={passHintId} className="mt-1.5 text-xs text-slate-500">
+                      {capsLock && <span className="font-semibold text-amber-700">Bloq Mayús está activado. </span>}
+                      {isRegister && (
+                        <span className={password.length >= minPass ? 'text-teal-700' : undefined}>
+                          Mínimo {minPass} caracteres{password.length > 0 ? ` (llevas ${password.length})` : ''}.
+                        </span>
+                      )}
+                    </p>
+                  )}
+                </div>
 
-              {/* Institutional Notice */}
-              <div className="pt-2 text-[10px] text-slate-500 leading-normal flex items-start gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
-                <span>
-                  Autenticación verificada en servidor con control de acceso por roles (DOCENTE, ALUMNO, TECNICO, ADMIN).
-                </span>
-              </div>
-            </div>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="group w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#0c2226] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:opacity-60 cursor-pointer"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      {isRegister ? 'Creando cuenta…' : 'Ingresando…'}
+                    </>
+                  ) : (
+                    <>
+                      {isRegister ? 'Crear cuenta e ingresar' : 'Ingresar'}
+                      <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                    </>
+                  )}
+                </button>
+
+                {!isRegister && (
+                  <p className="text-center text-sm text-slate-600">
+                    ¿Eres docente o alumno y no tienes cuenta?{' '}
+                    <button
+                      type="button"
+                      onClick={() => switchMode('register')}
+                      className="font-semibold text-teal-700 hover:text-teal-900 hover:underline cursor-pointer"
+                    >
+                      Créala aquí
+                    </button>
+                  </p>
+                )}
+              </form>
+            )}
           </div>
-        </div>
+
+          <p className="mt-4 px-2 text-center text-xs leading-relaxed text-slate-500">
+            Cada perfil ve solo lo que necesita: docentes y alumnos reportan, técnicos atienden y el
+            administrador gestiona usuarios y reglas.
+          </p>
+        </section>
       </main>
 
-      {/* Institutional Footer */}
-      <footer className="relative z-10 border-t border-slate-800/80 bg-slate-950 py-4 px-6 text-center text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <footer className="border-t border-slate-200 text-xs text-slate-500">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-4 flex flex-col sm:flex-row gap-1.5 sm:items-center sm:justify-between">
           <span>
-            NetAula · Instituto Superior Tecnológico Privado CIBERTEC · Diplomado de Titulación
+            <strong className="font-semibold text-slate-700">NetAula</strong> · Proyecto de titulación · IEST
+            Privado CIBERTEC, Lima 2026
           </span>
-          <span className="font-mono text-[11px] text-slate-400">
-            Asesor: Huapaya Vasquez Juan Alberto · Lima, 2026
-          </span>
+          <span>Asesor: Huapaya Vasquez Juan Alberto</span>
         </div>
       </footer>
     </div>

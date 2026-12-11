@@ -1871,7 +1871,7 @@ export default function App() {
             <div className="flex items-center gap-2">
               <NetAulaLogo className="w-5 h-5 shrink-0" />
               <span>
-                <strong className="text-slate-700">NetAula</strong> · Mesa de Ayuda TI & Monitoreo Proactivo de Red · Instituciones Educativas (Lima Sur)
+                <strong className="text-slate-700">NetAula</strong> · Mesa de ayuda TI y monitoreo de red para instituciones educativas
               </span>
             </div>
             <div className="flex items-center gap-2">
