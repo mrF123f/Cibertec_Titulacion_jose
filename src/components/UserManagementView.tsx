@@ -22,6 +22,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { AppUser, Ticket, UserRole } from '../types/helpdesk';
+import { SecurityWarnings } from './SecurityWarnings';
 
 interface ManagedUserRow extends AppUser {
   username: string;
@@ -43,14 +44,12 @@ const ROLE_LABELS: Record<UserRole, string> = {
   ADMIN: 'Administrador / Coordinador',
   TECNICO: 'Técnico TI',
   DOCENTE: 'Docente',
-  ALUMNO: 'Alumno',
 };
 
 const ROLE_BADGE_CLASSES: Record<UserRole, string> = {
   ADMIN: 'bg-rose-100 text-rose-800 border-rose-200',
   TECNICO: 'bg-emerald-100 text-emerald-800 border-emerald-200',
   DOCENTE: 'bg-indigo-100 text-indigo-800 border-indigo-200',
-  ALUMNO: 'bg-sky-100 text-sky-800 border-sky-200',
 };
 
 export const UserManagementView: React.FC<UserManagementViewProps> = ({
@@ -238,8 +237,8 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
       setCreateError('El nombre de usuario debe tener al menos 3 caracteres.');
       return;
     }
-    if (createForm.password.trim().length < 6) {
-      setCreateError('La contraseña debe tener al menos 6 caracteres.');
+    if (createForm.password.trim().length < 8) {
+      setCreateError('La contraseña debe tener al menos 8 caracteres.');
       return;
     }
 
@@ -299,8 +298,8 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
       setEditError('El nombre debe tener al menos 2 caracteres.');
       return;
     }
-    if (editForm.password.trim() && editForm.password.trim().length < 6) {
-      setEditError('Si cambia la contraseña, debe tener al menos 6 caracteres.');
+    if (editForm.password.trim() && editForm.password.trim().length < 8) {
+      setEditError('Si cambia la contraseña, debe tener al menos 8 caracteres.');
       return;
     }
 
@@ -362,7 +361,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
         return;
       }
       setFeedback(
-        `Cuenta de "${u.nombre}" ${!u.activo ? 'habilitada' : 'suspendida'} correctamente.`
+        `Cuenta de "${u.nombre}" ${u.pendienteAprobacion ? 'aprobada' : !u.activo ? 'habilitada' : 'suspendida'} correctamente.`
       );
       await loadUsers(true);
       onUsersChanged?.();
@@ -401,8 +400,19 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
     }
   };
 
+  const pendingCount = users.filter((u) => u.pendienteAprobacion).length;
+
   return (
     <div className="space-y-6">
+      <SecurityWarnings token={token} />
+
+      {pendingCount > 0 && (
+        <div className="p-4 rounded-2xl border border-amber-300 bg-amber-50 text-sm text-amber-950">
+          <strong>{pendingCount} docente(s) esperan aprobación.</strong> Verifique que pertenezcan al colegio y
+          pulse el botón verde de su fila para activar la cuenta. Hasta entonces no pueden ingresar ni reportar.
+        </div>
+      )}
+
       {/* Header */}
       <div className="p-5 rounded-2xl bg-white border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -692,10 +702,16 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                         >
                           {u.rol} · {ROLE_LABELS[u.rol]}
                         </span>
-                        {!u.activo && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-200">
-                            Suspendido
+                        {u.pendienteAprobacion ? (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200">
+                            Pendiente de aprobación
                           </span>
+                        ) : (
+                          !u.activo && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-200">
+                              Suspendido
+                            </span>
+                          )
                         )}
                       </div>
 
@@ -828,7 +844,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                       <button
                         type="button"
                         onClick={() => handleToggleActive(u)}
-                        title={u.activo ? 'Suspender cuenta' : 'Reactivar cuenta'}
+                        title={u.pendienteAprobacion ? 'Aprobar cuenta (verifique antes que sea un docente del colegio)' : u.activo ? 'Suspender cuenta' : 'Reactivar cuenta'}
                         className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
                           u.activo
                             ? 'border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-700'
@@ -971,7 +987,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
 
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">
-                    Contraseña (mín. 6 caracteres) *
+                    Contraseña (mín. 8 caracteres) *
                   </label>
                   <input
                     type="password"
@@ -1116,9 +1132,6 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                     <option value="TECNICO">TECNICO (Soporte TI)</option>
                     <option value="ADMIN">ADMIN (Administrador de Red)</option>
                     <option value="DOCENTE">DOCENTE (Usuario General)</option>
-                    {editingUser?.rol === 'ALUMNO' && (
-                      <option value="ALUMNO">ALUMNO (cuenta antigua, ya no se usa)</option>
-                    )}
                   </select>
                 </div>
 
@@ -1140,7 +1153,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                     type="password"
                     value={editForm.password}
                     onChange={(e) => setEditForm({ ...editForm, password: e.target.value })}
-                    placeholder="Nueva contraseña (mín. 6 caracteres)"
+                    placeholder="Nueva contraseña (mín. 8 caracteres)"
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 text-slate-900"
                   />
                 </div>

@@ -4,6 +4,8 @@ import { AppUser, UserRole } from '../types/helpdesk';
 interface AuthActionResult {
   success: boolean;
   error?: string;
+  /** true si la cuenta se creó pero espera la aprobación del administrador. */
+  pending?: boolean;
 }
 
 interface ClaimAdminInput {
@@ -23,7 +25,7 @@ interface AuthContextType {
   /** null mientras se consulta; true si /api/auth/status respondió. */
   serverOnline: boolean | null;
   login: (identifier: string, password: string) => Promise<AuthActionResult>;
-  registerUser: (input: { username: string; rol: UserRole; password: string }) => Promise<AuthActionResult>;
+  registerUser: (input: { username: string; nombre?: string; rol: UserRole; password: string }) => Promise<AuthActionResult>;
   claimInitialAdmin: (input: ClaimAdminInput) => Promise<AuthActionResult>;
   logout: () => void;
   hasRole: (roles: UserRole[]) => boolean;
@@ -147,6 +149,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const registerUser = async (input: {
     username: string;
+    nombre?: string;
     rol: UserRole;
     password: string;
   }): Promise<AuthActionResult> => {
@@ -157,6 +160,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         body: JSON.stringify(input),
       });
       const data = await res.json();
+      if (res.ok && data.success && data.pending) {
+        return { success: true, pending: true };
+      }
       if (!res.ok || !data.success || !data.user || !data.token) {
         return {
           success: false,
@@ -183,6 +189,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         keepalive: true,
       }).catch(() => {});
     }
+    // Borra la caché de tickets de este navegador (PC compartida: el siguiente usuario no debe verla)
+    try {
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('edudesk_tickets_cache')) localStorage.removeItem(key);
+      }
+    } catch {}
     setCurrentUser(null);
     setToken(null);
   };

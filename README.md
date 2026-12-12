@@ -112,18 +112,28 @@ El sistema integra:
 
 ## 5. Control de Acceso y Variables de Entorno
 
-El sistema autentica usuarios en el servidor mediante verificación criptográfica (`scrypt`) usando los roles: `ADMIN`, `TECNICO`, `DOCENTE` y `ALUMNO`.
+NetAula es **solo para docentes y personal de TI**. No existen cuentas de alumno: un alumno no reporta
+fallas en el sistema (evita bromas y falsas alarmas); si algo falla en su PC, avisa al docente.
 
-Por seguridad, no se almacenan usuarios ni contraseñas en el código fuente. Configura las credenciales mediante variables de entorno en tu servidor o panel de secretos (ver `.env.example`):
+| Rol | Cómo obtiene su cuenta | Qué puede hacer |
+| :--- | :--- | :--- |
+| **ADMIN** | Variables `AUTH_ADMIN_USER` / `AUTH_ADMIN_PASSWORD` | Todo: cuentas, aprobación de docentes, reglas de monitoreo, asignación de técnicos (CU-07) |
+| **TECNICO** | La crea el administrador | Alertas en vivo (CU-06), tickets asignados, red y equipos (CU-10) |
+| **DOCENTE** | Se registra y **el administrador la aprueba**, o la crea el administrador | Reportar fallas de su aula y seguir sus propios reportes |
 
-| Rol | Variable de Usuario | Variable de Contraseña | Permisos |
-| :--- | :--- | :--- | :--- |
-| **ADMIN** | `AUTH_ADMIN_USER` (`<TU_USUARIO>`) | `AUTH_ADMIN_PASSWORD` (`<TU_CLAVE>`) | Gestión total, asignación de técnicos (CU-07), monitoreo de red y equipos (CU-10) |
-| **TECNICO** | `AUTH_TECNICO_USER` (`<TU_USUARIO>`) | `AUTH_TECNICO_PASSWORD` (`<TU_CLAVE>`) | Alertas en vivo (CU-06), diagnóstico y monitoreo de red y equipos (CU-10) |
-| **DOCENTE** | `AUTH_DOCENTE_USER` (`<TU_USUARIO>`) | `AUTH_DOCENTE_PASSWORD` (`<TU_CLAVE>`) | Registro y seguimiento de incidencias escolares |
-| **ALUMNO** | `AUTH_ALUMNO_USER` (`<TU_USUARIO>`) | `AUTH_ALUMNO_PASSWORD` (`<TU_CLAVE>`) | Reporte y consulta de incidencias asignadas |
+Medidas contra falsas alarmas y abusos:
 
-También puedes definir múltiples cuentas en formato JSON usando `AUTH_USERS_JSON`. Si aún no se han configurado variables de entorno, la pantalla de inicio permite registrar la cuenta administradora inicial en el primer ingreso.
+* El autorregistro crea la cuenta del docente **pendiente**; no puede ingresar hasta que el administrador la active
+  (opcional: `NETAULA_DOMINIOS_REGISTRO` para aceptar solo correos del colegio, `NETAULA_AUTORREGISTRO=false` para cerrarlo).
+* Límite de intentos: 5 claves erradas por usuario e IP en 15 min; 6 reportes por hora por docente; 5 registros por hora por red.
+* El webhook de Zabbix exige la clave `ZABBIX_WEBHOOK_SECRET` (encabezado `X-NetAula-Token`). Sin clave se acepta con límite y el panel del administrador muestra un aviso.
+* El autor de cada comentario y de cada reporte lo pone el servidor a partir de la sesión (nadie firma a nombre de otro).
+* Las alertas de prueba que envía el administrador quedan marcadas como `[PRUEBA]`.
+
+Las cuentas `rfonseca` / `lgranados` son **de demostración**: se desactivan solas cuando se configura
+`AUTH_ADMIN_USER`, o con `NETAULA_DEMO_ACCOUNTS=false`. Los tickets de ejemplo se apagan con `VITE_MODO_DEMO=false`.
+Para que tickets y cuentas no se pierdan en Vercel, conecte **Upstash Redis** (Vercel → Storage); `GET /api/auth/status`
+muestra `storage: redis` cuando está activo. Lista completa de variables: `.env.example`.
 
 ---
 
@@ -138,5 +148,5 @@ El proyecto incluye el diseño y simulación en Cisco Packet Tracer v8.2 con enr
 ---
 
 ## 7. Licencia y Uso Institucional
-Proyecto de Titulación Profesional · Instituto Superior Tecnológico Privado CIBERTEC / MINEDU Lima Metropolitana. Asesor: Huapaya Vasquez Juan Alberto.
+Proyecto de Titulación Profesional · Instituto Superior Tecnológico Privado CIBERTEC, Lima.
 

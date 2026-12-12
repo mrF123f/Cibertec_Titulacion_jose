@@ -55,13 +55,6 @@ const ROLE_ENV_CONFIGS = [
     userVar: 'AUTH_DOCENTE_USER',
     passVar: 'AUTH_DOCENTE_PASSWORD',
   },
-  {
-    rol: 'ALUMNO',
-    titulo: 'Estudiante de Laboratorio',
-    permisos: 'Reporte de incidencias de aula y consulta de estado.',
-    userVar: 'AUTH_ALUMNO_USER',
-    passVar: 'AUTH_ALUMNO_PASSWORD',
-  },
 ];
 
 export const ShareDeployModal: React.FC<ShareDeployModalProps> = ({
@@ -137,8 +130,8 @@ export const ShareDeployModal: React.FC<ShareDeployModalProps> = ({
       setFormError('Ingrese el nombre completo del integrante.');
       return;
     }
-    if (newPassword.length < 6) {
-      setFormError('La contraseña debe tener al menos 6 caracteres.');
+    if (newPassword.trim().length < 8) {
+      setFormError('La contraseña debe tener al menos 8 caracteres.');
       return;
     }
 
@@ -191,10 +184,7 @@ export const ShareDeployModal: React.FC<ShareDeployModalProps> = ({
             </div>
             <div>
               <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <span>Acceso Institucional, Cuentas & Equipo</span>
-                <span className="text-[10px] font-mono font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
-                  GRUPO 01
-                </span>
+                <span>Acceso Institucional y Cuentas</span>
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Enlace de despliegue y gestión segura de cuentas para roles del sistema.
@@ -316,17 +306,16 @@ export const ShareDeployModal: React.FC<ShareDeployModalProps> = ({
                     <option value="TECNICO">TECNICO (Soporte TI)</option>
                     <option value="ADMIN">ADMIN (Coordinador NOC)</option>
                     <option value="DOCENTE">DOCENTE (Aula / AIP)</option>
-                    <option value="ALUMNO">ALUMNO (Estudiante)</option>
                   </select>
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Contraseña (mín. 6 caracteres) *
+                    Contraseña (mín. 8 caracteres) *
                   </label>
                   <input
                     type="password"
                     required
-                    minLength={6}
+                    minLength={8}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="Ingrese clave segura"

@@ -7,7 +7,7 @@ import { ArrowRight, Eye, EyeOff, Info, Loader2, ArrowLeft } from 'lucide-react'
 // Deben coincidir con las validaciones del servidor (api/_auth.ts)
 const MIN_USER = 3;
 const MIN_PASS_REGISTER = 8; // registerSelfServiceUser
-const MIN_PASS_ADMIN_SETUP = 6; // claimInitialAdmin
+const MIN_PASS_ADMIN_SETUP = 8; // claimInitialAdmin
 
 const ROLE_OPTIONS: { value: UserRole; title: string; hint: string }[] = [
   { value: 'DOCENTE', title: 'Docente', hint: 'Reporto fallas de mi aula' },
@@ -22,6 +22,8 @@ export const LoginPortal: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [fullName, setFullName] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const ids = useId();
@@ -37,6 +39,7 @@ export const LoginPortal: React.FC = () => {
   const switchMode = (mode: 'login' | 'register') => {
     setAuthMode(mode);
     setLoginError(null);
+    setNotice(null);
     setPassword('');
     setShowPassword(false);
   };
@@ -44,17 +47,26 @@ export const LoginPortal: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError(null);
+    setNotice(null);
     setIsSubmitting(true);
 
     try {
       const result = isRegister
         ? isAdminSetup
           ? await claimInitialAdmin({ username: identifier, password })
-          : await registerUser({ username: identifier, rol: selectedRole, password })
+          : await registerUser({ username: identifier, nombre: fullName, rol: selectedRole, password })
         : await login(identifier, password);
 
       if (!result.success) {
         setLoginError(result.error || 'Usuario o contraseña incorrectos.');
+      } else if (result.pending) {
+        // La cuenta de docente queda en espera hasta que el administrador de TI la apruebe
+        setAuthMode('login');
+        setPassword('');
+        setFullName('');
+        setNotice(
+          'Listo. Tu cuenta fue enviada al administrador de TI de tu colegio. Podrás ingresar cuando la apruebe.'
+        );
       }
     } catch {
       setLoginError('No pudimos conectar con el servidor. Revisa tu conexión e inténtalo otra vez.');
@@ -187,6 +199,12 @@ export const LoginPortal: React.FC = () => {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+              {notice && (
+                <div role="status" className="rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-3 text-sm text-emerald-900">
+                  {notice}
+                </div>
+              )}
+
               {loginError && (
                 <div
                   id={errorId}
@@ -200,9 +218,30 @@ export const LoginPortal: React.FC = () => {
 
               {isRegister && !needsSetup && (
                 <p className="rounded-xl bg-indigo-50 px-4 py-3 text-[13px] leading-relaxed text-indigo-900">
-                  Esta cuenta será de <strong>docente</strong>. Las cuentas del personal de TI las crea el
-                  administrador.
+                  Esta cuenta será de <strong>docente</strong> y el administrador de TI debe aprobarla antes
+                  de que puedas ingresar. Las cuentas del personal de TI las crea el administrador.
                 </p>
+              )}
+
+              {isRegister && !isAdminSetup && (
+                <div>
+                  <label htmlFor={`${ids}-name`} className="mb-1.5 block text-sm font-semibold text-slate-700">
+                    Nombre y apellido
+                  </label>
+                  <input
+                    id={`${ids}-name`}
+                    name="name"
+                    type="text"
+                    autoComplete="name"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="p. ej. María Quispe"
+                    minLength={3}
+                    maxLength={120}
+                    required
+                    className={fieldClass}
+                  />
+                </div>
               )}
 
               {isRegister && needsSetup && (
@@ -327,7 +366,7 @@ export const LoginPortal: React.FC = () => {
                   </>
                 ) : (
                   <>
-                    {isRegister ? 'Crear cuenta e ingresar' : 'Ingresar'}
+                    {isRegister ? (isAdminSetup ? 'Crear cuenta e ingresar' : 'Enviar solicitud') : 'Ingresar'}
                     <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                   </>
                 )}
@@ -350,9 +389,7 @@ export const LoginPortal: React.FC = () => {
         </div>
 
         <footer className="mt-10 text-center text-xs text-slate-400 leading-relaxed">
-          NetAula · Proyecto de titulación · IEST Privado CIBERTEC, Lima 2026
-          <br />
-          Asesor: Huapaya Vasquez Juan Alberto
+          NetAula · Mesa de ayuda TI para instituciones educativas
         </footer>
       </section>
     </div>

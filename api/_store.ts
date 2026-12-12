@@ -46,10 +46,11 @@ export async function readJson<T>(key: string, fallback: T): Promise<T> {
   return fallback;
 }
 
-export async function writeJson(key: string, value: unknown): Promise<void> {
+export async function writeJson(key: string, value: unknown, ttlMs?: number): Promise<void> {
   const raw = JSON.stringify(value);
   if (STORE_BACKEND === 'redis') {
-    await redis(['SET', KEY_PREFIX + key, raw]);
+    // Con ttlMs la clave se borra sola (contadores de intentos): Redis no se llena de basura
+    await redis(ttlMs ? ['SET', KEY_PREFIX + key, raw, 'PX', Math.max(1000, Math.round(ttlMs))] : ['SET', KEY_PREFIX + key, raw]);
     return;
   }
   fs.writeFileSync(tmpFile(key), raw, 'utf-8');
@@ -65,7 +66,8 @@ const localQueues = new Map<string, Promise<unknown>>();
 export async function mutateJson<T, R>(
   key: string,
   fallback: T,
-  fn: (current: T) => { next: T; result: R } | Promise<{ next: T; result: R }>
+  fn: (current: T) => { next: T; result: R } | Promise<{ next: T; result: R }>,
+  ttlMs?: number
 ): Promise<R> {
   const run = async (): Promise<R> => {
     const lockKey = `${KEY_PREFIX}lock:${key}`;
@@ -75,10 +77,14 @@ export async function mutateJson<T, R>(
       locked = (await redis(['SET', lockKey, lockId, 'NX', 'PX', 5000])) === 'OK';
       if (!locked) await new Promise((r) => setTimeout(r, 100));
     }
+    if (!locked) {
+      // Antes se escribía igual sin candado y se podían perder tickets o cuentas
+      throw new Error(`[Store] No se pudo obtener el candado de ${key}`);
+    }
     try {
       const current = await readJson<T>(key, fallback);
       const { next, result } = await fn(current);
-      await writeJson(key, next);
+      await writeJson(key, next, ttlMs);
       return result;
     } finally {
       if (STORE_BACKEND === 'redis' && locked) {
@@ -155,12 +161,24 @@ export async function isRateLimited(bucket: string, max: number, windowMs: numbe
 
 export async function registerHit(bucket: string, windowMs: number): Promise<void> {
   const now = Date.now();
-  await mutateJson<number[], void>(`rl:${bucket}`, [], (list) => ({
-    next: [...(Array.isArray(list) ? list : []).filter((ts) => now - ts < windowMs), now].slice(-50),
-    result: undefined,
-  }));
+  await mutateJson<number[], void>(
+    `rl:${bucket}`,
+    [],
+    (list) => ({
+      next: [...(Array.isArray(list) ? list : []).filter((ts) => now - ts < windowMs), now].slice(-200),
+      result: undefined,
+    }),
+    windowMs
+  );
 }
 
 export async function clearHits(bucket: string): Promise<void> {
-  await writeJson(`rl:${bucket}`, []);
+  await writeJson(`rl:${bucket}`, [], 1000);
+}
+
+/** Registra el intento y responde si ya se pasó del máximo (atajo de isRateLimited + registerHit). */
+export async function hitAndCheck(bucket: string, max: number, windowMs: number): Promise<boolean> {
+  if (await isRateLimited(bucket, max, windowMs)) return true;
+  await registerHit(bucket, windowMs);
+  return false;
 }
