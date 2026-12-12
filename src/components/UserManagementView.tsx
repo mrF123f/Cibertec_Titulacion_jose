@@ -22,7 +22,6 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { AppUser, Ticket, UserRole } from '../types/helpdesk';
-import { SecurityWarnings } from './SecurityWarnings';
 
 interface ManagedUserRow extends AppUser {
   username: string;
@@ -404,8 +403,6 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
 
   return (
     <div className="space-y-6">
-      <SecurityWarnings token={token} />
-
       {pendingCount > 0 && (
         <div className="p-4 rounded-2xl border border-amber-300 bg-amber-50 text-sm text-amber-950">
           <strong>{pendingCount} docente(s) esperan aprobación.</strong> Verifique que pertenezcan al colegio y
