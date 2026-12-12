@@ -41,18 +41,36 @@ function limaNow(withSeconds = false): string {
   return `${m.year}-${m.month}-${m.day} ${m.hour}:${m.minute}${withSeconds ? `:${m.second}` : ''}`;
 }
 
-function sanitizeComment(c: any, fallbackAuthor: string, fallbackRole: string) {
+/**
+ * El autor, el cargo y la hora de un comentario los pone el SERVIDOR (según la sesión).
+ * Antes se tomaban del navegador: un docente podía publicar un comentario firmado como
+ * "Técnico TI" o "Administrador".
+ */
+function sanitizeComment(c: any, author: string, role: string) {
+  const rawId = clip(c?.id, 80);
   return {
-    id: clip(c?.id, 80) || `c-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-    author: clip(c?.author, 120) || fallbackAuthor,
-    role: clip(c?.role, 120) || fallbackRole,
+    id: /^[\w-]{1,80}$/.test(rawId) ? rawId : `c-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    author,
+    role,
     text: clip(c?.text, 2000),
-    timestamp: clip(c?.timestamp, 40) || limaNow(true),
+    timestamp: limaNow(true),
   };
 }
 
+/** Solo se guardan los campos conocidos del entorno VMware, recortados. */
+function sanitizeVmwareEnv(v: any) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  const out: Record<string, string> = {};
+  for (const [k, val] of Object.entries(v).slice(0, 20)) {
+    if (/^[a-zA-Z0-9_]{1,40}$/.test(k) && (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean')) {
+      out[k] = String(val).slice(0, 200);
+    }
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  const user = verifyActiveUser(req.headers.authorization as string | undefined);
+  const user = await verifyActiveUser(req.headers.authorization as string | undefined);
   if (!user) {
     return res.status(401).json({ success: false, error: 'Se requiere autenticación.' });
   }
@@ -61,9 +79,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   // ---------- Crear ticket manual ----------
   if (req.method === 'POST') {
+    // Un docente reporta pocas fallas por hora; el personal de TI puede registrar más
     const bucket = `ticket-create:${user.id}`;
-    if (await isRateLimited(bucket, 20, 10 * 60 * 1000)) {
-      return res.status(429).json({ success: false, error: 'Demasiados tickets en poco tiempo. Espere unos minutos.' });
+    const maxTickets = isStaff ? 30 : 6;
+    const windowMs = isStaff ? 10 * 60 * 1000 : 60 * 60 * 1000;
+    if (await isRateLimited(bucket, maxTickets, windowMs)) {
+      return res.status(429).json({
+        success: false,
+        error: isStaff
+          ? 'Demasiados tickets en poco tiempo. Espere unos minutos.'
+          : 'Ya registró varios reportes en la última hora. Si la falla continúa, comuníquese con el área de TI.',
+      });
     }
     const title = clip(body.title || body.titulo, 150);
     const description = clip(body.description || body.descripcion, 2000);
@@ -71,7 +97,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ success: false, error: 'Indique un título y una descripción.' });
     }
     const priority = PRIORITIES.includes(body.priority) ? body.priority : 'medium';
-    await registerHit(bucket, 10 * 60 * 1000);
+    await registerHit(bucket, windowMs);
 
     const ticket = await mutateTickets((tickets) => {
       const clientId = clip(body.id, 60);
@@ -104,10 +130,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         createdAtMs: Date.now(),
         slaTargetHours: SLA_HOURS[priority],
         slaDueAtMs: Date.now() + SLA_HOURS[priority] * 3600 * 1000,
-        vmwareEnv: body.vmwareEnv && typeof body.vmwareEnv === 'object' ? body.vmwareEnv : undefined,
-        comments: (Array.isArray(body.comments) ? body.comments.slice(0, 5) : []).map((c: any) =>
-          sanitizeComment(c, 'Sistema HelpDesk TI', 'Triaje Automatizado')
-        ),
+        vmwareEnv: sanitizeVmwareEnv(body.vmwareEnv),
+        comments: (Array.isArray(body.comments) ? body.comments.slice(0, 5) : [])
+          .map((c: any) => sanitizeComment(c, user.nombre, 'Registro del reporte'))
+          .filter((c: any) => c.text),
       };
       tickets.unshift(t);
       return t;
@@ -152,6 +178,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           t.resolvedBy = user.nombre;
         }
         if (body.status === 'open' || body.status === 'in_progress') delete t.resolvedAtMs;
+        // Historial de auditoría: quién cambió el estado y cuándo (no se puede editar desde la web)
+        t.historial = [
+          ...(Array.isArray(t.historial) ? t.historial : []),
+          { estado: body.status, por: user.nombre, rol: user.rol, fecha: limaNow(true) },
+        ].slice(-50);
       }
 
       if (isStaff) {

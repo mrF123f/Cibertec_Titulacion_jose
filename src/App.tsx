@@ -63,13 +63,40 @@ import { UserManagementView } from './components/UserManagementView';
 import { cleanAndEnrichTicket } from './utils/ticketCleaner';
 import { NetAulaLogo, NetAulaWordmark } from './components/NetAulaLogo';
 
+// Tickets de ejemplo (demostración). En un colegio real se apagan con VITE_MODO_DEMO=false en Vercel.
+const MODO_DEMO = String((import.meta as any).env?.VITE_MODO_DEMO ?? 'true').toLowerCase() !== 'false';
+const DEMO_TICKETS = (): Ticket[] => (MODO_DEMO ? INITIAL_TICKETS.map(cleanAndEnrichTicket) : []);
+
+const ticketCacheKey = (userId: string) => `edudesk_tickets_cache:${userId}`;
+
+function loadTicketCache(userId: string | null): Ticket[] {
+  try {
+    // La caché antigua (compartida por todos los usuarios del navegador) se elimina
+    localStorage.removeItem('edudesk_tickets_cache');
+    if (!userId) return DEMO_TICKETS();
+    const saved = localStorage.getItem(ticketCacheKey(userId));
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        const cleanedParsed = parsed.map((t: any) => cleanAndEnrichTicket(t));
+        const existingCodes = new Set(cleanedParsed.map((t: Ticket) => t.code || t.id));
+        const missingDemos = DEMO_TICKETS().filter(
+          (t) => t.casoNumero && !existingCodes.has(t.code) && !existingCodes.has(t.id)
+        );
+        return [...missingDemos, ...cleanedParsed];
+      }
+    }
+  } catch {}
+  return DEMO_TICKETS();
+}
+
 export default function App() {
   const { currentUser, token, logout } = useAuth();
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isZabbixModalOpen, setIsZabbixModalOpen] = useState(false);
   const [techniciansRefreshKey, setTechniciansRefreshKey] = useState(0);
-  const isGeneralUser = currentUser?.rol === 'DOCENTE' || currentUser?.rol === 'ALUMNO';
+  const isGeneralUser = currentUser?.rol === 'DOCENTE';
   const isTechnician = currentUser?.rol === 'TECNICO';
   const isAdmin = currentUser?.rol === 'ADMIN';
   const isTechOrAdmin = isTechnician || isAdmin;
@@ -167,28 +194,23 @@ export default function App() {
     };
   }, [token, isTechOrAdmin, techniciansRefreshKey]);
 
-  const [tickets, setTickets] = useState<Ticket[]>(() => {
-    try {
-      const saved = localStorage.getItem('edudesk_tickets_cache');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const cleanedParsed = parsed.map((t: any) => cleanAndEnrichTicket(t));
-          const existingCodes = new Set(cleanedParsed.map((t: Ticket) => t.code || t.id));
-          const missingDemos = INITIAL_TICKETS.filter((t) => t.casoNumero && !existingCodes.has(t.code) && !existingCodes.has(t.id));
-          if (missingDemos.length > 0) {
-            return [...missingDemos.map(cleanAndEnrichTicket), ...cleanedParsed];
-          }
-          return cleanedParsed;
-        }
-      }
-    } catch {}
-    return INITIAL_TICKETS.map(cleanAndEnrichTicket);
-  });
+  // Caché local de tickets POR USUARIO. Antes había una sola caché para todo el navegador: en una
+  // PC compartida (sala de profesores, AIP) el siguiente usuario veía los tickets del anterior.
+  const cacheUserIdRef = useRef<string | null>(currentUser?.id || null);
+  const [tickets, setTickets] = useState<Ticket[]>(() => loadTicketCache(currentUser?.id || null));
+
+  useEffect(() => {
+    const id = currentUser?.id || null;
+    if (cacheUserIdRef.current === id) return;
+    cacheUserIdRef.current = id;
+    setTickets(loadTicketCache(id));
+  }, [currentUser?.id]);
 
   React.useEffect(() => {
+    const id = cacheUserIdRef.current;
+    if (!id) return;
     try {
-      localStorage.setItem('edudesk_tickets_cache', JSON.stringify(tickets));
+      localStorage.setItem(ticketCacheKey(id), JSON.stringify(tickets));
     } catch {}
   }, [tickets]);
 
@@ -238,6 +260,10 @@ export default function App() {
       setLatestZabbixAlert(null);
       if (
         activeSection === 'thesis' ||
+        activeSection === 'packet-tracer' ||
+        activeSection === 'siniestros' ||
+        activeSection === 'distritos-report' ||
+        activeSection === 'architecture' ||
         activeSection === 'hosts' ||
         activeSection === 'assigned' ||
         activeSection === 'monitoring-rules' ||
@@ -326,7 +352,9 @@ export default function App() {
                 t.sinistroZonal ||
                 t.outageCause === 'CORTE_ELECTRICO_MASIVO' ||
                 t.telemetriaZabbix?.probableCausa === 'CORTE_ELECTRICO_MASIVO' ||
-                (t.priority === 'urgent' && t.casoNumero === 1)
+                // Solo la caída de un switch/router (varios equipos) es "interrupción general".
+                // Antes bastaba que UNA PC perdiera el cable para anunciar "la sede está incomunicada".
+                (t.telemetriaZabbix?.probableCausa === 'CORTE_ENLACE_TRUNK_SWITCH' && t.status !== 'resolved' && t.status !== 'closed')
               ) {
                 setCriticalBlackoutAlert({
                   ticket: t,
@@ -485,51 +513,6 @@ export default function App() {
         syncTicketToServer('PATCH', `/api/tickets/${encodeURIComponent(updated.id)}`, patch);
       }
     }
-  };
-
-  // Automated trigger from network telemetry simulation
-  const triggerSimulatedNetworkAlert = () => {
-    const now = new Date();
-    const formattedDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
-      now.getDate()
-    ).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(
-      now.getMinutes()
-    ).padStart(2, '0')}`;
-
-    const newAutoTicket: Ticket = {
-      id: `t-auto-${Date.now()}`,
-      code: `TK-${now.getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
-      title: 'Desconexión de Puerto Gi0/12 en Switch Troncal (VLAN 30)',
-      titulo: 'Desconexión de Puerto Gi0/12 en Switch Troncal (VLAN 30)',
-      description: 'El sistema de supervisión de red detectó estado DOWN en la interfaz de red del Laboratorio AIP 2. Se interrumpieron 24 PCs clientes del aula.',
-      descripcion: 'El sistema de supervisión de red detectó estado DOWN en la interfaz de red del Laboratorio AIP 2.',
-      origen: 'AUTOMATICO',
-      priority: 'high',
-      status: 'open',
-      category: 'networking_connectivity',
-      ugel: 'Mesa de Ayuda',
-      sede: 'Sede Miraflores - Switch de Distribución',
-      schoolName: 'I.E. Juana Alarco de Dammert (Miraflores)',
-      reporterUserId: 'usr-4',
-      reporterName: 'Sensor de Red Automatizado (VLAN 30)',
-      reporterRole: 'Monitoreo Proactivo de Red',
-      reporterEmail: 'telemetria@netaula.edu.pe',
-      classroomLab: 'Laboratorio AIP 2 (Pabellón B)',
-      createdAt: formattedDate,
-      slaTargetHours: 8,
-      assignedTechnician: 'Ing. Leonardo Granados Ortega',
-      comments: [
-        {
-          id: `c-${Date.now()}`,
-          author: 'Sistema de Telemetría de Red',
-          role: 'Integración Automatizada',
-          text: 'Falla de red detectada automáticamente. Incidencia generada de forma predictiva según arquitectura de red.',
-          timestamp: formattedDate,
-        },
-      ],
-    };
-
-    setTickets([newAutoTicket, ...tickets]);
   };
 
   const handleAcknowledgeAlert = async (alertTicket: Ticket) => {
@@ -896,6 +879,10 @@ export default function App() {
             </>
           )}
 
+          {/* Topología, simuladores de siniestros y reportes por distrito: solo personal de TI.
+              Un docente no necesita ver IPs/VLANs ni puede disparar simulaciones de alertas. */}
+          {isTechOrAdmin && (
+            <>
           <button
             onClick={() => {
               setActiveSection('packet-tracer');
@@ -949,6 +936,9 @@ export default function App() {
             </span>
           </button>
 
+            </>
+          )}
+
           <button
             onClick={() => {
               setActiveSection('priorities');
@@ -964,6 +954,7 @@ export default function App() {
             <span>{isGeneralUser ? 'Guía de Prioridades SLA' : 'Matriz de Prioridades SLA'}</span>
           </button>
 
+          {isTechOrAdmin && (
           <button
             onClick={() => {
               setActiveSection('architecture');
@@ -978,6 +969,7 @@ export default function App() {
             <Server className="w-4 h-4 text-indigo-500" />
             <span>{isGeneralUser ? 'Memoria del Proyecto' : 'Arquitectura del Sistema'}</span>
           </button>
+          )}
 
           <button
             onClick={() => {
@@ -1019,22 +1011,22 @@ export default function App() {
                   ? 'Coordinador / Admin'
                   : currentUser?.rol === 'TECNICO'
                   ? 'Técnico TI'
-                  : currentUser?.rol === 'DOCENTE'
-                  ? 'Docente'
-                  : 'Alumno'}{' '}
+                  : 'Docente'}{' '}
                 · Mesa de Ayuda
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className={`grid gap-2 ${isAdmin ? 'grid-cols-2' : 'grid-cols-1'}`}>
+            {isAdmin && (
             <button
               onClick={() => setIsShareModalOpen(true)}
               className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition-colors cursor-pointer"
             >
               <Share2 className="w-3.5 h-3.5" />
-              <span>Equipo</span>
+              <span>Cuentas</span>
             </button>
+            )}
 
             <button
               onClick={() => {
@@ -1645,7 +1637,7 @@ export default function App() {
                             }}
                             className="px-3 py-1.5 text-xs font-medium text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
                           >
-                            <span>Atender</span>
+                            <span>{isGeneralUser ? 'Ver' : 'Atender'}</span>
                             <ChevronRight className="w-3.5 h-3.5" />
                           </button>
                         </div>
@@ -1698,7 +1690,7 @@ export default function App() {
           {activeSection === 'faq' && <FAQSection />}
 
           {/* Section: Cisco Packet Tracer Network Topology (TOPOLOGIA.pkt) */}
-          {activeSection === 'packet-tracer' && (
+          {activeSection === 'packet-tracer' && isTechOrAdmin && (
             <PacketTracerTopology onTriggerNetworkIncident={handleAddNewTicket} />
           )}
 
@@ -1832,7 +1824,7 @@ export default function App() {
           )}
 
           {/* Section: Zonal Blackout & Network Monitor */}
-          {activeSection === 'siniestros' && (
+          {activeSection === 'siniestros' && isTechOrAdmin && (
             <ZonalBlackoutMonitor
               onAutoCreateTicket={handleAddNewTicket}
               onOpenTicket={(t) => setSelectedTicket(t)}
@@ -1841,7 +1833,7 @@ export default function App() {
           )}
 
           {/* Section: Dashboard Interactivo de Fallas por Distrito */}
-          {activeSection === 'distritos-report' && (
+          {activeSection === 'distritos-report' && isTechOrAdmin && (
             <DistrictFailureDashboard
               tickets={tickets}
               onSelectTicket={(t) => setSelectedTicket(t)}
@@ -1854,7 +1846,7 @@ export default function App() {
           )}
 
           {/* Section 5: Architecture & Systems Docs */}
-          {activeSection === 'architecture' && (
+          {activeSection === 'architecture' && isTechOrAdmin && (
             <ArchitectureDocs />
           )}
         </main>

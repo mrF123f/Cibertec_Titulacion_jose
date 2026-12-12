@@ -65,7 +65,7 @@ const FAQ_ITEMS: FAQItem[] = [
     categoryLabel: 'VMware & Simulación',
     question: '¿Cómo se simula la saturación de una computadora en VMware Workstation?',
     answer:
-      'Para demostrar el funcionamiento del sistema en las pruebas de titulación, se utiliza una máquina virtual en VMware Workstation Pro que representa la PC del alumno:',
+      'Para demostrar el funcionamiento del sistema en las pruebas de titulación, se utiliza una máquina virtual en VMware Workstation Pro que representa una PC del laboratorio:',
     details: [
       'En Linux: Ejecutar en la terminal de la máquina virtual el comando: stress-ng --cpu 4 --timeout 60s.',
       'En Windows: Ejecutar un script de PowerShell en bucle o abrir una aplicación de prueba de estrés de CPU.',
@@ -116,9 +116,9 @@ const FAQ_ITEMS: FAQItem[] = [
     answer:
       'NetAula implementa control de acceso basado en roles (RBAC):',
     details: [
-      'Docentes y Alumnos (Usuario General): Pueden crear solicitudes manuales, ver el estado de sus propios reportes y consultar guías SLA.',
+      'Docentes (Usuario General): Pueden reportar fallas de su aula, ver el estado de sus propios reportes y consultar la guía SLA. Su cuenta la aprueba el administrador. NetAula no tiene cuentas de alumnos.',
       'Técnicos de Soporte TI: Tienen acceso a la lista global de incidentes, pueden actualizar el estado (Abierto → En Progreso → Resuelto) y agregar notas técnicas de diagnóstico.',
-      'Administrador de Red NOC: Acceso total a la topología Packet Tracer, correlación de apagones masivos, registro de llamadas y administración de métricas.',
+      'Administrador de Red NOC: Acceso total: cuentas y aprobación de docentes, reglas de monitoreo, asignación de técnicos, topología y correlación de apagones.',
     ],
   },
   {

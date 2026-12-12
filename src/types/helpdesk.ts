@@ -38,7 +38,8 @@ export type FailureType =
   | 'Suministro Eléctrico'
   | 'Software Educativo';
 
-export type UserRole = 'DOCENTE' | 'ALUMNO' | 'TECNICO' | 'ADMIN';
+// NetAula es solo para docentes y personal de TI: no existen cuentas de alumno.
+export type UserRole = 'DOCENTE' | 'TECNICO' | 'ADMIN';
 
 export interface AppUser {
   id: string;
@@ -52,6 +53,8 @@ export interface AppUser {
   cargo: string;
   telefono?: string;
   activo?: boolean;
+  /** Docente que se registró solo y espera que el administrador active su cuenta. */
+  pendienteAprobacion?: boolean;
   conectado?: boolean;
   lastSeenAt?: string;
 }
@@ -127,8 +130,8 @@ export interface ZabbixTelemetry {
   lastGaspReceived: boolean;
   lastGaspTrapCode?: string;
   upsResidualBatteryPct?: number;
-  heartbeatConsecutiveFails: number;
-  correlationConfidence: number; // 0 - 100%
+  heartbeatConsecutiveFails?: number;
+  correlationConfidence?: number; // 0 - 100%
   colegiosAfectadosEnSector?: string[];
   zonaSuministro?: string;
   probableCausa: OutageCause;

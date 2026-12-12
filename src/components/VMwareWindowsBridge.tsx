@@ -485,7 +485,7 @@ try {
           <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 space-y-1">
             <strong>Cómo funciona en el documento de tesis:</strong>
             <p className="text-[11px] leading-relaxed">
-              El protocolo VMRC elimina la necesidad de que el docente recuerde contraseñas complejas de consola. Al consultar el ticket en el Help Desk, un solo clic levanta la sesión del alumno en la ventana nativa de Windows con aceleración gráfica 3D SVGA directa por GPU.
+              El protocolo VMRC elimina la necesidad de que el docente recuerde contraseñas complejas de consola. Al consultar el ticket en el Help Desk, un solo clic levanta la consola del equipo del laboratorio en la ventana nativa de Windows con aceleración gráfica 3D SVGA directa por GPU.
             </p>
           </div>
         </div>
@@ -508,7 +508,7 @@ try {
                 <span>CAPA 1: NAVEGADOR WEB (CLIENTE HELP DESK)</span>
               </div>
               <div className="text-slate-300 pl-6 space-y-1">
-                <div>• Interfaz React / TypeScript (Docente / Alumno / Técnico TI)</div>
+                <div>• Interfaz React / TypeScript (Docente / Técnico TI / Administrador)</div>
                 <div>• Formulario de Tickets con Selector de Prioridades SLA</div>
                 <div>• Módulo de Validación de Compatibilidad VMware</div>
               </div>

@@ -36,6 +36,14 @@ interface TicketDetailModalProps {
   availableTechnicians?: string[];
 }
 
+/** Solo apagones y cortes de troncal son "siniestros"; una alerta de CPU o un cable suelto no. */
+function isSiniestro(t: Ticket): boolean {
+  const c = t.telemetriaZabbix?.probableCausa;
+  return Boolean(
+    t.sinistroZonal || c === 'CORTE_ELECTRICO_MASIVO' || c === 'CORTE_FIBRA_OPTICA_TRONCAL' || c === 'FALLA_LOCAL_AISLADA'
+  );
+}
+
 export const TicketDetailModal: React.FC<TicketDetailModalProps> = ({
   ticket,
   isOpen,
@@ -730,8 +738,37 @@ export const TicketDetailModal: React.FC<TicketDetailModalProps> = ({
               </div>
             </div>
 
+            {/* Diagnóstico automático simple para alertas comunes (CPU, RAM, cable, agente).
+                Antes TODAS las alertas mostraban el recuadro rojo de "Siniestro" (apagón, UPS, Last Gasp). */}
+            {ticket.telemetriaZabbix && !isSiniestro(ticket) && (
+              <div className="p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-700 flex flex-wrap gap-x-6 gap-y-1">
+                <span>
+                  <strong>Causa probable:</strong>{' '}
+                  {ticket.telemetriaZabbix.probableCausa === 'DESCONEXION_CABLE_UTP'
+                    ? 'Equipo sin conexión de red (cable, puerto o agente apagado)'
+                    : ticket.telemetriaZabbix.probableCausa === 'SATURACION_RECURSOS'
+                    ? 'Uso de CPU / RAM sobre el umbral'
+                    : ticket.telemetriaZabbix.probableCausa === 'SERVICIO_AGENTE_DETENIDO'
+                    ? 'Servicio del agente Zabbix detenido'
+                    : ticket.telemetriaZabbix.probableCausa === 'CORTE_ENLACE_TRUNK_SWITCH'
+                    ? 'Caída del enlace del switch'
+                    : 'Por confirmar por el técnico'}
+                </span>
+                {ticket.telemetriaZabbix.ipDispositivo && (
+                  <span>
+                    <strong>IP:</strong> <span className="font-mono">{ticket.telemetriaZabbix.ipDispositivo}</span>
+                  </span>
+                )}
+                {typeof ticket.telemetriaZabbix.perdidaPaquetesPct === 'number' && (
+                  <span>
+                    <strong>Pérdida de paquetes:</strong> {ticket.telemetriaZabbix.perdidaPaquetesPct}%
+                  </span>
+                )}
+              </div>
+            )}
+
             {/* Telemetría Zabbix de Siniestro Zonal / Apagón si aplica */}
-            {ticket.telemetriaZabbix && (
+            {ticket.telemetriaZabbix && isSiniestro(ticket) && (
               <div className="p-4 rounded-xl border border-red-300 dark:border-red-900/60 bg-red-50/60 dark:bg-red-950/30 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -762,7 +799,9 @@ export const TicketDetailModal: React.FC<TicketDetailModalProps> = ({
                     </div>
                   </div>
                   <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-red-200 text-red-900 dark:bg-red-900/80 dark:text-red-200">
-                    Confianza: {ticket.telemetriaZabbix.correlationConfidence}%
+                    {typeof ticket.telemetriaZabbix.correlationConfidence === 'number'
+                      ? `Confianza: ${ticket.telemetriaZabbix.correlationConfidence}%`
+                      : 'Por confirmar'}
                   </span>
                 </div>
 
@@ -776,7 +815,7 @@ export const TicketDetailModal: React.FC<TicketDetailModalProps> = ({
                   <div className="p-2 rounded bg-white/90 dark:bg-slate-900 border border-red-200 dark:border-red-900/40">
                     <span className="text-slate-400 block text-[10px]">Heartbeat Fails</span>
                     <span className="font-semibold text-red-700 dark:text-red-400 font-mono">
-                      {ticket.telemetriaZabbix.heartbeatConsecutiveFails} timeouts (Dead Man's)
+                      {ticket.telemetriaZabbix.heartbeatConsecutiveFails ?? '—'} timeouts (Dead Man's)
                     </span>
                   </div>
                   <div className="p-2 rounded bg-white/90 dark:bg-slate-900 border border-red-200 dark:border-red-900/40">
